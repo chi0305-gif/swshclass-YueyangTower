@@ -22,6 +22,11 @@ button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 #msg{min-height:1.7em;font-weight:bold;color:#8a3b1f}
 #stage{width:min(100%,95vh);min-width:min(100%,520px);height:auto;display:block;margin:auto;border-radius:14px;box-shadow:0 3px 10px #0002}
 .obj{cursor:grab}
+.mark.bad{cursor:pointer}
+#result{background:#fffaf0;border:2px solid #b5472f;border-radius:12px;padding:8px 14px;margin:6px 0}
+#result[hidden]{display:none}
+#result p{margin:0 0 4px}
+#result .bar{margin:4px 0 0}
 #tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 4px;border:2px solid #e2cfa4;border-radius:16px;background:linear-gradient(#fff,#fbf1d9);box-shadow:0 3px 0 #d9c293;touch-action:none;user-select:none;-webkit-user-select:none}
 .item svg{width:84px;height:63px;pointer-events:none;border-radius:12px;background:radial-gradient(#f2fbff,#cfe6ee)}
@@ -46,6 +51,7 @@ button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 <button data-t="big">放大</button><button data-t="small">縮小</button><button data-t="del">刪除</button>
 <button id="check" data-t="check">檢查答案</button><button data-t="clear">清空畫面</button><button data-t="save">存成圖片</button>
 </div>
+<div id="result" role="status" aria-live="polite" hidden></div>
 <nav class="bar" id="cats"></nav>
 <div id="tray"></div>
 </main>
@@ -138,18 +144,18 @@ const CATS=['天象','山水樓閣','動物','花木','人物舟船'];
 // ── 關卡：need=[課文句子序號, 符合的圖案]；ok=可有可無、不算錯 ──
 const PEOPLE=['exileHappy','poetHappy'];
 const LEVELS=[
-{name:'一、雨景（若夫）',sky:['#aab7c4','#d7dde2'],lake:['#7d908f','#596b6c'],
+{name:'一、雨景（若夫）',sky:['#aab7c4','#d7dde2'],lake:['#7d908f','#596b6c'], land:['#6f8062','#a9987a','#54503f'],
  text:['若夫','淫雨霏霏','，連月不開，','陰風怒號','，','濁浪排空','；','日星隱耀','，','山岳潛形','；商旅不行，','檣傾楫摧','；薄暮冥冥，','虎嘯','','猿啼','。','登斯樓也','，則有','去國懷鄉，憂讒畏譏，滿目蕭然，感極而悲','者矣。'],
  need:[[1,['rain']],[3,['wind']],[5,['wave']],[7,['cloud']],[9,['fog']],[11,['wreck']],[13,['tiger']],[15,['ape']],[17,['tower']],[19,['exileSad']],[19,['poetSad']]],
  ok:[],
  hide:{sun:'cloud',star:'cloud',mountain:'fog'},
  end:'全部正確！你拼出了「若夫」的雨景。'},
-{name:'二、晴景（至若）',sky:['#7cc4f2','#e6f6ff'],lake:['#5cc0d8','#2f8fb0'],
+{name:'二、晴景（至若）',sky:['#7cc4f2','#e6f6ff'],lake:['#5cc0d8','#2f8fb0'], land:['#86b860','#e6cd8e','#8d7440'],
  text:['至若','春和景明','，','波瀾不驚','，上下天光，一碧萬頃；','沙鷗翔集','，','錦鱗游泳','，','岸芷汀蘭','，郁郁青青。'],
  need:[[1,['sun']],[3,['calm']],[5,['gulls']],[7,['fish']],[9,['flower']]],
  ok:['tower','mountain','drinker',...PEOPLE],
  end:'全部正確！接著挑戰「而或」的月夜。'},
-{name:'三、月夜（而或）',sky:['#16244a','#4a5f8f'],lake:['#2b5580','#14304f'],
+{name:'三、月夜（而或）',sky:['#16244a','#4a5f8f'],lake:['#2b5580','#14304f'], land:['#3f5a4c','#8c8269','#2b2c28'],
  text:['而或','長煙一空','，','皓月千里','，','浮光躍金','，','靜影沉璧','，','漁歌互答','，此樂何極！','登斯樓也','，則有','心曠神怡，寵辱偕忘，把酒臨風，其喜洋洋','者矣。'],
  need:[[3,['moon']],[5,['gold']],[7,['jade']],[9,['song']],[11,['tower']],[13,['drinker']],[13,['exileHappy']],[13,['poetHappy']]],
  ok:['mountain'],
@@ -157,15 +163,24 @@ const LEVELS=[
 const $=s=>document.querySelector(s);
 const stage=$('#stage'),tray=$('#tray'),msg=$('#msg'),ghost=$('#ghost');
 const pics=[[],[],[]];  // 每關各自保留學生的作品
-let lv=0,cat=0,tool=null,sel=null,checked=false,drag=null;
+let lv=0,cat=0,tool=null,sel=null,drag=null;
+const checked=[false,false,false]; // 各關是否檢查過
 const order=[...ITEMS].sort(()=>Math.random()-.5);
 const anim={rain:'rain',snow:'rain',gulls:'bob',song:'bob',wreck:'bob',sailboat:'bob',duck:'bob',butterfly:'bob'};
 
+// 固定的陸地：左下岸邊、中間沙洲、右側可放岳陽樓的陸地
+function land([grass,sand,line]){
+ const tuft=(x,y)=>P(`M${x-10} ${y}q2 -10 6 -14M${x} ${y}v-18M${x+10} ${y}q-2 -10 -6 -14`,'none',grass,4);
+ return `<g id="land">${P('M0 462Q80 440 160 488Q250 552 370 566Q410 576 420 600H0Z',sand,line,3)}${P('M0 490Q70 470 130 510Q200 565 300 580L320 600H0Z',grass,'none')}
+ ${P('M400 494Q450 462 525 468Q610 470 640 496Q590 520 515 518Q440 520 400 494Z',sand,line,3)}${tuft(470,492)+tuft(560,490)}
+ ${P('M640 600Q672 512 735 468Q800 418 880 405Q945 396 1000 388V600Z',sand,line,3)}${P('M682 600Q712 525 765 492Q820 447 890 435Q950 426 1000 420V600Z',grass,'none')}
+ ${tuft(60,540)+tuft(180,570)+tuft(760,540)+tuft(930,490)+tuft(850,570)}</g>`;
+}
 function scene(){
  const L=LEVELS[lv];
  stage.innerHTML=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${L.sky[0]}"/><stop offset="1" stop-color="${L.sky[1]}"/></linearGradient>
  <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${L.lake[0]}"/><stop offset="1" stop-color="${L.lake[1]}"/></linearGradient></defs>
- <rect width="1000" height="600" fill="url(#sky)"/><rect y="335" width="1000" height="265" fill="url(#lake)"/><g id="layer"></g>`;
+ <rect width="1000" height="600" fill="url(#sky)"/><rect y="335" width="1000" height="265" fill="url(#lake)"/>${land(L.land)}<g id="layer"></g><g id="marks" class="ui"></g>`;
 }
 const tf=o=>`translate(${o.x} ${o.y}) scale(${o.s})`;
 function status(o,i){
@@ -176,27 +191,52 @@ function status(o,i){
  return !!cover&&pics[lv].slice(i+1).some(c=>c.id==cover&&Math.abs(c.x-o.x)<65*c.s&&Math.abs(c.y-o.y)<50*c.s);
 }
 function draw(){
- const layer=$('#layer');
+ const layer=$('#layer'),marks=$('#marks');
  layer.innerHTML=pics[lv].map((o,i)=>`<g class="obj" data-i="${i}" transform="${tf(o)}"><g class="${anim[o.id]||''}">${ART[o.id]}</g></g>`).join('');
+ let badges='';
  [...layer.children].forEach((g,i)=>{
   const b=g.getBBox(),o=pics[lv][i];
   g.insertAdjacentHTML('afterbegin',`<rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" fill="transparent"/>`);
   if(i===sel)g.insertAdjacentHTML('beforeend',`<rect class="ui" x="${b.x-4}" y="${b.y-4}" width="${b.width+8}" height="${b.height+8}" rx="8" fill="none" stroke="#ff7a00" stroke-width="${4/o.s}" stroke-dasharray="${10/o.s}"/>`);
-  if(checked){const good=status(o,i);g.insertAdjacentHTML('beforeend',`<g class="ui mark ${good?'good':'bad'}" transform="translate(${b.x+b.width} ${b.y}) scale(${1/o.s})"><circle r="17" fill="${good?'#2e8b3d':'#d32f2f'}" stroke="#fff" stroke-width="3"/><text y="8" text-anchor="middle" font-size="23" font-weight="bold" fill="#fff">${good?'✓':'✗'}</text></g>`)}
+  if(!o.checked)return;
+  const good=status(o,i),x=Math.max(22,Math.min(978,o.x+(b.x+b.width)*o.s)),y=Math.max(22,Math.min(578,o.y+b.y*o.s));
+  badges+=`<g class="mark ${good?'good':'bad'}" data-i="${i}" transform="translate(${x} ${y})">${good?'':'<circle r="32" fill="transparent"/>'}<circle r="${good?15:22}" fill="${good?'#2e8b3d':'#d32f2f'}" stroke="#fff" stroke-width="3"/><text y="${good?7:10}" text-anchor="middle" font-size="${good?20:28}" font-weight="bold" fill="#fff">${good?'✓':'✗'}</text></g>`;
  });
+ marks.innerHTML=badges;marks.style.display='';
  for(const t of ['big','small','del'])$(`[data-t=${t}]`).disabled=sel===null;
+ $('#check').textContent=checked[lv]?'再檢查一次':'檢查答案';
+ paintText();paintResult();
 }
+// 只有「檢查過」的圖案才算數，新放的要再按一次檢查
+const has=ids=>pics[lv].some(o=>o.checked&&ids.includes(o.id));
 function paintText(){
  const L=LEVELS[lv];
  $('#text').innerHTML=L.text.map((t,n)=>{const q=L.need.filter(x=>x[0]==n);
-  const c=!q.length?'plain':checked?(q.every(([,a])=>pics[lv].some(o=>a.includes(o.id)))?'on':'miss'):'';
+  const c=!q.length?'plain':checked[lv]?(q.every(([,a])=>has(a))?'on':'miss'):'';
   return `<span id="t${n}" class="${c}">${t}</span>`}).join('');
 }
-function changed(){if(checked){checked=false;paintText();msg.textContent=''}draw()}
+function paintResult(){
+ const box=$('#result');box.hidden=!checked[lv];
+ if(!checked[lv])return;
+ const L=LEVELS[lv],pic=pics[lv];
+ const got=L.need.filter(([,a])=>has(a)).length;
+ const bad=pic.filter((o,i)=>o.checked&&!status(o,i)).length,fresh=pic.filter(o=>!o.checked).length;
+ const miss=[...new Set(L.need.filter(([,a])=>!has(a)).map(([n])=>L.text[n]))];
+ const win=got==L.need.length&&!bad&&!fresh;
+ box.innerHTML=win?`<p><b>🎉 ${L.end}</b></p>`
+  :`<p><b>課文景物完成 ${got}／${L.need.length}，放錯的圖案 ${bad} 個。</b></p>`
+   +(miss.length?`<p>還沒畫到：${miss.map(t=>`「${t}」`).join('')}</p>`:'')
+   +(bad?'<p>點畫面上的紅色 ✗，可以直接拿掉那個圖案。</p>':'')
+   +(fresh?`<p>新放了 ${fresh} 個圖案，按「再檢查一次」。</p>`:'');
+ const btn=(bad?`<button data-r="fix">移除全部放錯的（${bad}）</button>`:'')+(win&&lv<LEVELS.length-1?'<button data-r="next">前往下一關 →</button>':'');
+ if(btn)box.innerHTML+=`<div class="bar">${btn}</div>`;
+}
+function changed(){msg.textContent='';draw()}
+function remove(i){pics[lv].splice(i,1);sel=null;changed()}
 function load(i){
- lv=i;sel=null;checked=false;msg.textContent='';
+ lv=i;sel=null;msg.textContent='';
  $('#nav').innerHTML=LEVELS.map((l,n)=>`<button data-l="${n}" aria-pressed="${n==i}">${l.name}</button>`).join('');
- scene();paintText();draw();
+ scene();draw();
 }
 function showCat(c){
  cat=c;
@@ -213,11 +253,9 @@ function add(id,p){
  pics[lv].push({id,...p,s:INFO[id].s});sel=pics[lv].length-1;pick(null);changed();
 }
 function check(){
- const L=LEVELS[lv],pic=pics[lv];
- if(!pic.length){msg.textContent='畫面還是空的，先放幾個圖案吧！';return}
- sel=null;checked=true;paintText();draw();
- const got=L.need.filter(([,a])=>pic.some(o=>a.includes(o.id))).length,bad=pic.filter((o,i)=>!status(o,i)).length;
- msg.textContent=got==L.need.length&&!bad?'🎉 '+L.end:`課文景物完成 ${got}／${L.need.length}`+(got<L.need.length?'（紅色句子還沒畫到）':'')+`；放錯的圖案 ${bad} 個`+(bad?'（打 ✗）。':'。');
+ if(!pics[lv].length){msg.textContent='畫面還是空的，先放幾個圖案吧！';return}
+ pick(null);sel=null;checked[lv]=true;pics[lv].forEach(o=>o.checked=true);msg.textContent='';draw();
+ $('#result').scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function save(){
  const c=stage.cloneNode(true);c.querySelectorAll('.ui').forEach(x=>x.remove());
@@ -234,21 +272,29 @@ $('#tools').onclick=e=>{
  const t=e.target.dataset.t,o=pics[lv][sel];
  if(t=='check')check();
  else if(t=='save')save();
- else if(t=='clear'){if(pics[lv].length&&confirm('要清空這一關的畫面嗎？')){pics[lv]=[];sel=null;changed()}}
+ else if(t=='clear'){if(pics[lv].length&&confirm('要清空這一關的畫面嗎？')){pics[lv]=[];checked[lv]=false;sel=null;changed()}}
  else if(o){
-  if(t=='del'){pics[lv].splice(sel,1);sel=null}
-  else o.s=+Math.max(.4,Math.min(5,o.s*(t=='big'?1.2:1/1.2))).toFixed(2);
+  if(t=='del')return remove(sel);
+  o.s=+Math.max(.4,Math.min(5,o.s*(t=='big'?1.2:1/1.2))).toFixed(2);
   changed();
  }
 };
-addEventListener('keydown',e=>{if((e.key=='Delete'||e.key=='Backspace')&&sel!==null){pics[lv].splice(sel,1);sel=null;changed()}});
+addEventListener('keydown',e=>{if((e.key=='Delete'||e.key=='Backspace')&&sel!==null)remove(sel)});
+$('#result').onclick=e=>{
+ const r=e.target.dataset.r;
+ if(r=='fix'){pics[lv]=pics[lv].filter((o,i)=>!o.checked||status(o,i));sel=null;changed()}
+ else if(r=='next'){load(lv+1);$('#nav').scrollIntoView({behavior:'smooth'})}
+};
 // 從圖案區拿
 tray.onpointerdown=e=>{const b=e.target.closest('.item');if(b)drag={kind:'new',id:b.dataset.id,x:e.clientX,y:e.clientY,moved:false}};
 tray.onclick=e=>{const b=e.target.closest('.item');if(b){pick(b.dataset.id);msg.textContent='點一下畫面上你想放的位置。'}};
 // 畫面上：有選圖案就放下；沒有就選取、拖移已放的圖案
-stage.onclick=e=>{if(tool){add(tool,point(e));msg.textContent=''}};
+stage.onclick=e=>{
+ const x=e.target.closest('.mark.bad');
+ if(x)remove(+x.dataset.i);else if(tool)add(tool,point(e));
+};
 stage.onpointerdown=e=>{
- if(tool)return;
+ if(tool||e.target.closest('.mark.bad'))return;
  const g=e.target.closest('.obj');
  if(!g){if(sel!==null){sel=null;draw()}return}
  sel=+g.dataset.i;draw();
@@ -264,7 +310,7 @@ addEventListener('pointermove',e=>{
   drag.moved=true;
   if(drag.kind=='new'){ghost.innerHTML=ART[drag.id];ghost.style.display='block'}
   else{ // 拖動的圖案移到最上層
-   pics[lv].splice(pics[lv].indexOf(drag.o),1);pics[lv].push(drag.o);sel=pics[lv].length-1;changed();
+   pics[lv].splice(pics[lv].indexOf(drag.o),1);pics[lv].push(drag.o);sel=pics[lv].length-1;changed();$('#marks').style.display='none';
   }
  }
  if(drag.kind=='new')Object.assign(ghost.style,{left:e.clientX+'px',top:e.clientY+'px'});
@@ -272,6 +318,7 @@ addEventListener('pointermove',e=>{
 });
 function endDrag(e){
  if(!drag)return;const d=drag;drag=null;ghost.style.display='none';
+ if(d.kind=='move'&&d.moved)draw();
  if(d.kind=='new'&&d.moved&&e.type=='pointerup'&&over(e))add(d.id,point(e));
 }
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
