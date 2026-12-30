@@ -38,13 +38,38 @@ button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 .bob{animation:bob 2.5s ease-in-out infinite alternate}
 @keyframes bob{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* 橫式（平板橫拿、電腦）：圖案區在右側 */
+@media(orientation:landscape) and (min-width:760px){
+ main{max-width:1400px;padding:6px 12px}
+ header{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px}
+ header h1{font-size:1.25rem;margin:0}
+ header .bar{margin:4px 0}
+ header p{order:3;width:100%;font-size:.9rem}
+ .wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
+ #text{font-size:1rem;line-height:1.6;padding:6px 12px;margin-top:4px}
+ #msg{font-size:.9rem}
+ #stage{width:min(100%,calc((100vh - 270px) * 1.6667))}
+ .board .bar{justify-content:center}
+ .board .bar button{padding:2px 12px}
+ .side{position:sticky;top:6px;max-height:calc(100vh - 12px);overflow-y:auto;display:flex;flex-direction:column;padding:4px 2px}
+ .side .bar{gap:4px;margin:0 0 8px}
+ #cats button{padding:2px 8px;font-size:.9rem}
+ #tray{grid-template-columns:repeat(4,1fr);gap:8px 6px}
+ .item{font-size:.8rem;line-height:1.3;padding:4px 0 3px;border-radius:12px}
+ .item svg{width:64px;height:48px;border-radius:9px}
+ #result{order:3;margin:12px 0 0;font-size:.9rem}
+}
 </style>
 </head>
 <body>
 <main>
+<header>
 <h1>岳陽樓記：拼出你心中的洞庭風景</h1>
 <p style="margin:0">讀課文，挑出符合的圖案，<b>自由擺在任何位置</b>（拖過去，或點圖案再點畫面）。排好後按「檢查答案」。</p>
 <nav class="bar" id="nav"></nav>
+</header>
+<div class="wrap">
+<div class="board">
 <div id="text"></div>
 <div id="msg" role="status" aria-live="polite"></div>
 <svg id="stage" viewBox="0 0 1000 600" aria-label="洞庭湖畫面"></svg>
@@ -52,9 +77,13 @@ button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 <button data-t="big">放大</button><button data-t="small">縮小</button><button data-t="del">刪除</button>
 <button id="check" data-t="check">檢查答案</button><button data-t="clear">清空畫面</button><button data-t="save">存成圖片</button>
 </div>
+</div>
+<div class="side">
 <div id="result" role="status" aria-live="polite" hidden></div>
 <nav class="bar" id="cats"></nav>
 <div id="tray"></div>
+</div>
+</div>
 </main>
 <svg id="ghost" viewBox="-80 -60 160 120"></svg>
 <script>
