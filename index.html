@@ -21,6 +21,7 @@ button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 #text span.plain{border:0}
 #msg{min-height:1.7em;font-weight:bold;color:#8a3b1f}
 #stage{width:min(100%,95vh);min-width:min(100%,520px);height:auto;display:block;margin:auto;border-radius:14px;box-shadow:0 3px 10px #0002}
+#stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .obj{cursor:grab}
 .mark.bad{cursor:pointer}
 #result{background:#fffaf0;border:2px solid #b5472f;border-radius:12px;padding:8px 14px;margin:6px 0}
@@ -300,7 +301,7 @@ stage.onpointerdown=e=>{
  if(tool||e.target.closest('.mark.bad'))return;
  const g=e.target.closest('.obj');
  if(!g){if(sel!==null){sel=null;draw()}return}
- sel=+g.dataset.i;draw();
+ sel=+g.dataset.i;
  const o=pics[lv][sel],p=point(e);
  drag={kind:'move',o,dx:o.x-p.x,dy:o.y-p.y,x:e.clientX,y:e.clientY,moved:false};
 };
@@ -321,7 +322,7 @@ addEventListener('pointermove',e=>{
 });
 function endDrag(e){
  if(!drag)return;const d=drag;drag=null;ghost.style.display='none';
- if(d.kind=='move'&&d.moved)draw();
+ if(d.kind=='move')draw();
  if(d.kind=='new'&&d.moved&&e.type=='pointerup'&&over(e))add(d.id,point(e));
 }
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
