@@ -204,7 +204,7 @@ function draw(){
  });
  marks.innerHTML=badges;marks.style.display='';
  for(const t of ['big','small','del'])$(`[data-t=${t}]`).disabled=sel===null;
- $('#check').textContent=checked[lv]?'再檢查一次':'檢查答案';
+ $('#check').textContent=!checked[lv]?'檢查答案':pics[lv].some(o=>!o.checked)?'再檢查一次':'清除 ✓✗';
  paintText();paintResult();
 }
 // 只有「檢查過」的圖案才算數，新放的要再按一次檢查
@@ -253,6 +253,8 @@ function add(id,p){
  pics[lv].push({id,...p,s:INFO[id].s});sel=pics[lv].length-1;pick(null);changed();
 }
 function check(){
+ // 標記顯示中、又沒有新圖案時，再按一次就清除
+ if(checked[lv]&&pics[lv].every(o=>o.checked)){checked[lv]=false;pics[lv].forEach(o=>delete o.checked);msg.textContent='';draw();return}
  if(!pics[lv].length){msg.textContent='畫面還是空的，先放幾個圖案吧！';return}
  pick(null);sel=null;checked[lv]=true;pics[lv].forEach(o=>o.checked=true);msg.textContent='';draw();
  $('#result').scrollIntoView({block:'nearest',behavior:'smooth'});
