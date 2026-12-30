@@ -32,6 +32,14 @@ button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 .item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 4px;border:2px solid #e2cfa4;border-radius:16px;background:linear-gradient(#fff,#fbf1d9);box-shadow:0 3px 0 #d9c293;touch-action:none;user-select:none;-webkit-user-select:none}
 .item svg{width:84px;height:63px;pointer-events:none;border-radius:12px;background:radial-gradient(#f2fbff,#cfe6ee)}
 .item.sel{border-color:#d2691e;background:#ffe9b8;transform:translateY(-3px);box-shadow:0 6px 0 #d2691e}
+#pop{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+#pop[hidden]{display:none}
+#pop>div{background:#fffaf0;border:3px solid #8a6d3b;border-radius:16px;padding:14px 18px;width:min(100%,560px);max-height:100%;overflow:auto;text-align:center}
+#pop h2{margin:0 0 6px;font-size:1.3rem}
+#pop p{margin:4px 0}
+#pop img{display:block;max-width:100%;max-height:50vh;margin:6px auto;border-radius:10px}
+#pop .bar{justify-content:center}
+#pop .main{background:#b5472f;border-color:#8a2f1c;color:#fff;font-weight:bold}
 #ghost{position:fixed;width:120px;height:90px;pointer-events:none;transform:translate(-50%,-50%);display:none;z-index:9}
 .rain{animation:fall 1s linear infinite alternate}
 @keyframes fall{from{transform:translateY(-6px)}to{transform:translateY(6px)}}
@@ -85,6 +93,7 @@ button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 </div>
 </div>
 </main>
+<div id="pop" role="dialog" aria-modal="true" hidden><div></div></div>
 <svg id="ghost" viewBox="-80 -60 160 120"></svg>
 <script>
 // ── 圖案：每個都以 (0,0) 為中心 ──
@@ -114,7 +123,8 @@ const sad=P('M-15 -22L-5 -27M15 -22L5 -27')+dot(-8,-17)+dot(8,-17)+P('M-8 -4Q0 -
 const officialHat=E(-27,-36,13,4.5,'#2b2b33')+E(27,-36,13,4.5,'#2b2b33')+P('M-19 -31Q-20 -55 0 -55Q20 -55 19 -31Q0 -38 -19 -31Z','#2b2b33')+C(0,-42,3,'#e9c46a');
 const poetHat=P('M-15 -34Q-34 -30 -34 -10M15 -34Q34 -30 34 -10','none','#2c7a78',5)+P('M-20 -31L-17 -52H17L20 -31Q0 -40 -20 -31Z','#2c7a78')+P('M-17 -45H17','none','#e9c46a',3);
 const exile=face=>C(-24,10,14,'#d2a95f')+P('M-30 0L-18 -4','none',O,3)+body('#6d7687')+head+face+officialHat;
-const poet=face=>body('#4f9d8f')+head+face+poetHat+P('M14 12H40V40H14Z','#fff6da')+P('M19 20H35M19 27H35M19 34H29','none','#8a6d3b',2)+P('M-30 36L-14 2','none','#8a5a2b',4)+P('M-32 42l-2 8l8 -5Z','#222');
+const scroll=P('M14 12H40V40H14Z','#fff6da')+P('M19 20H35M19 27H35M19 34H29','none','#8a6d3b',2);
+const poet=(face,paper=scroll)=>body('#4f9d8f')+head+face+poetHat+paper+P('M-30 36L-14 2','none','#8a5a2b',4)+P('M-32 42l-2 8l8 -5Z','#222');
 
 // 舉杯的手臂與酒杯（開心的遷客、騷人用）
 const cup=c=>P('M14 14Q34 18 42 0','none',O,13)+P('M14 14Q34 18 42 0','none',c,9)+C(42,-1,6,'#ffd9b3')+P('M32 -23H54Q53 -7 43 -7Q33 -7 32 -23Z','#e9d8a8')+P('M36 -19H50','none','#b5472f',3);
@@ -157,7 +167,7 @@ const ART={
  wreck:`<g transform="translate(-6 8) rotate(28)">${hull(4)+P('M-4 4V-34L2 -26L6 -36','none','#6d4120',7)+P('M2 -22L36 -16L26 -6L34 -4L4 0Z','#cfc3a8')}</g>`+P('M18 -52L52 -30M30 46L66 34','none','#8a5a2b',6)+water(42)+rep([[-50,24],[-40,8],[56,12],[46,-2]],(x,y)=>drop(x,y)),
  song:hull(14)+P('M10 14V-48','none','#6d4120',5)+P('M13 -46Q50 -20 48 6H13Z','#f3deac')+body('#3f7cac').replace(/^/,'<g transform="translate(-26 -4) scale(.5)">')+head+happy+P('M-40 -26Q0 -66 40 -26Z','#d9b45b')+'</g>'+note(-58,-28)+note(-22,-38)+water(46),
  sailboat:hull(14)+P('M-2 14V-54','none','#6d4120',5)+P('M2 -52Q52 -24 50 6H2Z','#fff')+P('M-6 -40Q-44 -10 -48 6H-6Z','#f6f0e0')+P('M-2 -54l18 6l-18 7Z','#e4572e')+water(46),
- exileSad:exile(sad),exileHappy:exile(happy)+cup('#6d7687'),poetSad:poet(sad),poetHappy:poet(happy)+cup('#4f9d8f'),
+ exileSad:exile(sad),exileHappy:exile(happy)+cup('#6d7687'),poetSad:poet(sad),poetHappy:poet(happy,'')+cup('#4f9d8f'),
  teapot:P('M32 -2Q66 -6 52 20Q46 30 30 26','none','#8a4a33',10)+P('M-30 8Q-52 6 -54 -20L-42 -24Q-40 -6 -26 -6Z','#a95f43')+E(2,14,38,30,'#a95f43')+E(2,-15,22,7,'#8a4a33')+C(2,-26,7,'#8a4a33')+P('M-16 4Q-20 16 -12 28','none','#d99c80',4)+P('M-50 -34q8 -8 0 -16M-36 -36q8 -8 0 -16','none','#8aa0ad',3),
  farmer:body('#8c9a4f')+head+happy.replace('M-9 -9Q0 4 9 -9Z','M-8 -7Q0 -2 8 -7').replace('#c24b36','none')+P('M-42 -28Q-14 -36 0 -58Q14 -36 42 -28Q0 -40 -42 -28Z','#e3c16f')+P('M30 52L40 -14','none','#8a5a2b',5)+P('M40 -14L60 -8L56 6L46 -2Z','#8d99a6')
 };
@@ -196,7 +206,8 @@ const stage=$('#stage'),tray=$('#tray'),msg=$('#msg'),ghost=$('#ghost');
 const pics=[[],[],[]];  // 每關各自保留學生的作品
 let lv=0,cat=0,tool=null,sel=null,drag=null;
 const checked=[false,false,false]; // 各關是否檢查過
-let unlocked=0; // 依課文順序：全部正確才開放下一關
+let unlocked=0; // 依課文順序：全部正確並存好圖，才開放下一關
+const saved=[false,false,false],reminded=[false,false,false];
 function paintNav(){
  $('#nav').innerHTML=LEVELS.map((l,n)=>`<button data-l="${n}" aria-pressed="${n==lv}" aria-disabled="${n>unlocked}">${n>unlocked?'🔒 ':''}${l.name}</button>`).join('');
 }
@@ -244,6 +255,9 @@ function draw(){
 }
 // 只有「檢查過」的圖案才算數，新放的要再按一次檢查
 const has=ids=>pics[lv].some(o=>o.checked&&ids.includes(o.id));
+function isWin(){
+ return checked[lv]&&LEVELS[lv].need.every(([,a])=>has(a))&&pics[lv].every((o,i)=>o.checked&&status(o,i));
+}
 function paintText(){
  const L=LEVELS[lv];
  $('#text').innerHTML=L.text.map((t,n)=>{const q=L.need.filter(x=>x[0]==n);
@@ -252,22 +266,32 @@ function paintText(){
 }
 function paintResult(){
  const box=$('#result');box.hidden=!checked[lv];
- if(!checked[lv])return;
+ if(!checked[lv]){reminded[lv]=false;return}
  const L=LEVELS[lv],pic=pics[lv];
  const got=L.need.filter(([,a])=>has(a)).length;
  const bad=pic.filter((o,i)=>o.checked&&!status(o,i)).length,fresh=pic.filter(o=>!o.checked).length;
  const miss=[...new Set(L.need.filter(([,a])=>!has(a)).map(([n])=>L.text[n]))];
  const win=got==L.need.length&&!bad&&!fresh;
- if(win&&lv==unlocked&&lv<LEVELS.length-1){unlocked++;paintNav()}
- box.innerHTML=win?`<p><b>🎉 ${L.end}</b></p>`
+ const last=lv==LEVELS.length-1;
+ box.innerHTML=win?`<p><b>🎉 ${L.end}</b></p>`+(saved[lv]?'<p>✓ 圖片已存好。</p>'
+   :`<p><b>📷 ${last?'三關全部完成！請記得按「存成圖片」。':'請先按「存成圖片」，才能進行下一關。'}</b></p>`)
   :`<p><b>課文景物完成 ${got}／${L.need.length}，放錯的圖案 ${bad} 個。</b></p>`
    +(miss.length?`<p>還沒畫到：${miss.map(t=>`「${t}」`).join('')}</p>`:'')
    +(bad?'<p>點畫面上的紅色 ✗，可以直接拿掉那個圖案。</p>':'')
    +(fresh?`<p>新放了 ${fresh} 個圖案，按「再檢查一次」。</p>`:'');
- const btn=(bad?`<button data-r="fix">移除全部放錯的（${bad}）</button>`:'')+(win&&lv<LEVELS.length-1?'<button data-r="next">前往下一關 →</button>':'');
+ const btn=(bad?`<button data-r="fix">移除全部放錯的（${bad}）</button>`:'')+(win&&!saved[lv]?'<button data-r="save">📷 存成圖片</button>':'')+(win&&!last&&(saved[lv]||lv<unlocked)?'<button data-r="next">前往下一關 →</button>':'');
  if(btn)box.innerHTML+=`<div class="bar">${btn}</div>`;
+ if(!win)reminded[lv]=false;
+ else if(!saved[lv]&&!reminded[lv]){reminded[lv]=true;remind()}
 }
-function changed(){msg.textContent='';draw()}
+function openPop(html){$('#pop div').innerHTML=html;$('#pop').hidden=false}
+function closePop(){$('#pop').hidden=true}
+function remind(){
+ const last=lv==LEVELS.length-1;
+ openPop(`<h2>${last?'🎉 三關全部完成！':'🎉 全部正確！'}</h2><p><b>${last?'最後一幅畫也完成了，請先存成圖片。':'進下一關之前，請先把你的畫存成圖片。'}</b></p>
+ <div class="bar"><button class="main" data-p="save">📷 存成圖片</button><button data-p="close">先看看我的畫</button></div>`);
+}
+function changed(){msg.textContent='';saved[lv]=false;draw()}
 function remove(i){pics[lv].splice(i,1);sel=null;changed()}
 function load(i){
  lv=i;sel=null;msg.textContent='';
@@ -300,14 +324,30 @@ function save(){
  c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width',1000);c.setAttribute('height',600);c.removeAttribute('id');
  const img=new Image();
  img.onload=()=>{const v=document.createElement('canvas');v.width=2000;v.height=1200;v.getContext('2d').drawImage(img,0,0,2000,1200);
-  v.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`岳陽樓記_${LEVELS[lv].name}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)})};
+  v.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`岳陽樓記_${LEVELS[lv].name}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+  preview(v.toDataURL('image/png'));};
  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c));
 }
 
+function preview(url){
+ const win=isWin(),last=lv==LEVELS.length-1;
+ openPop(`<h2>你的作品</h2><img src="${url}" alt="我拼的洞庭風景"><p>請確認圖片已存好。沒有看到下載的檔案時，<b>長按上面的圖片</b>儲存。</p>
+ <div class="bar">${win?`<button class="main" data-p="done">${last?'我存好了':'我存好了，前往下一關 →'}</button>`:''}<button data-p="close">回到畫面</button></div>`);
+}
+$('#pop').onclick=e=>{
+ const p=e.target.dataset.p;
+ if(p=='save')save();
+ else if(p=='close')closePop();
+ else if(p=='done'){
+  closePop();saved[lv]=true;
+  if(lv<LEVELS.length-1){unlocked=Math.max(unlocked,lv+1);load(lv+1);$('#nav').scrollIntoView({behavior:'smooth'})}
+  else{draw();msg.textContent='🎉 三關全部完成，作品也存好了！'}
+ }
+};
 $('#nav').onclick=e=>{
  const n=e.target.dataset.l;
  if(n==null)return;
- if(+n>unlocked){msg.textContent=`要照課文順序喔！先完成「${LEVELS[unlocked].name}」，全部正確後才能進下一關。`;return}
+ if(+n>unlocked){msg.textContent=`要照課文順序喔！先完成「${LEVELS[unlocked].name}」，全部正確並存成圖片，才能進下一關。`;return}
  load(+n);
 };
 $('#cats').onclick=e=>{if(e.target.dataset.c!=null)showCat(+e.target.dataset.c)};
@@ -322,10 +362,11 @@ $('#tools').onclick=e=>{
   changed();
  }
 };
-addEventListener('keydown',e=>{if((e.key=='Delete'||e.key=='Backspace')&&sel!==null)remove(sel)});
+addEventListener('keydown',e=>{if($('#pop').hidden&&(e.key=='Delete'||e.key=='Backspace')&&sel!==null)remove(sel)});
 $('#result').onclick=e=>{
  const r=e.target.dataset.r;
- if(r=='fix'){pics[lv]=pics[lv].filter((o,i)=>!o.checked||status(o,i));sel=null;changed()}
+ if(r=='save')save();
+ else if(r=='fix'){pics[lv]=pics[lv].filter((o,i)=>!o.checked||status(o,i));sel=null;changed()}
  else if(r=='next'){load(lv+1);$('#nav').scrollIntoView({behavior:'smooth'})}
 };
 // 從圖案區拿
