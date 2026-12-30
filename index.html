@@ -40,6 +40,13 @@ button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 #pop img{display:block;max-width:100%;max-height:50vh;margin:6px auto;border-radius:10px}
 #pop .bar{justify-content:center}
 #pop .main{background:#b5472f;border-color:#8a2f1c;color:#fff;font-weight:bold}
+#pop.top{align-items:flex-start}
+#pop form{display:flex;flex-wrap:wrap;gap:8px;text-align:left;margin-top:8px}
+#pop label{flex:1 1 130px;min-width:0;font-weight:bold}
+#pop label.wide{flex-basis:100%}
+#pop input,#pop textarea{display:block;width:100%;font:inherit;font-weight:normal;font-size:1.05rem;padding:6px 8px;border:2px solid #c9b48a;border-radius:8px;background:#fff}
+#pop form .bar{width:100%;margin:2px 0 0}
+#hwerr{width:100%;margin:0;color:#c0392b;font-weight:bold}
 #ghost{position:fixed;width:120px;height:90px;pointer-events:none;transform:translate(-50%,-50%);display:none;z-index:9}
 .rain{animation:fall 1s linear infinite alternate}
 @keyframes fall{from{transform:translateY(-6px)}to{transform:translateY(6px)}}
@@ -83,7 +90,7 @@ button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 <svg id="stage" viewBox="0 0 1000 600" aria-label="洞庭湖畫面"></svg>
 <div class="bar" id="tools">
 <button data-t="big">放大</button><button data-t="small">縮小</button><button data-t="del">刪除</button>
-<button id="check" data-t="check">檢查答案</button><button data-t="clear">清空畫面</button><button data-t="save">存成圖片</button>
+<button id="check" data-t="check">檢查答案</button><button data-t="clear">清空畫面</button><button data-t="save">存成圖片</button><button data-t="hw" id="hw" hidden>📒 合成作業圖</button>
 </div>
 </div>
 <div class="side">
@@ -222,12 +229,10 @@ function land([grass,sand,line]){
  ${P('M640 600Q672 512 735 468Q800 418 880 405Q945 396 1000 388V600Z',sand,line,3)}${P('M682 600Q712 525 765 492Q820 447 890 435Q950 426 1000 420V600Z',grass,'none')}
  ${tuft(60,540)+tuft(180,570)+tuft(760,540)+tuft(930,490)+tuft(850,570)}</g>`;
 }
-function scene(){
- const L=LEVELS[lv];
- stage.innerHTML=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${L.sky[0]}"/><stop offset="1" stop-color="${L.sky[1]}"/></linearGradient>
+const backdrop=i=>{const L=LEVELS[i];return `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${L.sky[0]}"/><stop offset="1" stop-color="${L.sky[1]}"/></linearGradient>
  <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${L.lake[0]}"/><stop offset="1" stop-color="${L.lake[1]}"/></linearGradient></defs>
- <rect width="1000" height="600" fill="url(#sky)"/><rect y="335" width="1000" height="265" fill="url(#lake)"/>${land(L.land)}<g id="layer"></g><g id="marks" class="ui"></g>`;
-}
+ <rect width="1000" height="600" fill="url(#sky)"/><rect y="335" width="1000" height="265" fill="url(#lake)"/>${land(L.land)}`};
+function scene(){stage.innerHTML=backdrop(lv)+'<g id="layer"></g><g id="marks" class="ui"></g>'}
 const tf=o=>`translate(${o.x} ${o.y}) scale(${o.s})`;
 function status(o,i){
  const L=LEVELS[lv];
@@ -251,6 +256,7 @@ function draw(){
  marks.innerHTML=badges;marks.style.display='';
  for(const t of ['big','small','del'])$(`[data-t=${t}]`).disabled=sel===null;
  $('#check').textContent=!checked[lv]?'檢查答案':pics[lv].some(o=>!o.checked)?'再檢查一次':'清除 ✓✗';
+ $('#hw').hidden=!ready();
  paintText();paintResult();
 }
 // 只有「檢查過」的圖案才算數，新放的要再按一次檢查
@@ -279,12 +285,12 @@ function paintResult(){
    +(miss.length?`<p>還沒畫到：${miss.map(t=>`「${t}」`).join('')}</p>`:'')
    +(bad?'<p>點畫面上的紅色 ✗，可以直接拿掉那個圖案。</p>':'')
    +(fresh?`<p>新放了 ${fresh} 個圖案，按「再檢查一次」。</p>`:'');
- const btn=(bad?`<button data-r="fix">移除全部放錯的（${bad}）</button>`:'')+(win&&!saved[lv]?'<button data-r="save">📷 存成圖片</button>':'')+(win&&!last&&(saved[lv]||lv<unlocked)?'<button data-r="next">前往下一關 →</button>':'');
+ const btn=(bad?`<button data-r="fix">移除全部放錯的（${bad}）</button>`:'')+(win&&!saved[lv]?'<button data-r="save">📷 存成圖片</button>':'')+(win&&!last&&(saved[lv]||lv<unlocked)?'<button data-r="next">前往下一關 →</button>':'')+(last&&ready()?'<button data-r="hw">📒 合成作業圖</button>':'');
  if(btn)box.innerHTML+=`<div class="bar">${btn}</div>`;
  if(!win)reminded[lv]=false;
  else if(!saved[lv]&&!reminded[lv]){reminded[lv]=true;remind()}
 }
-function openPop(html){$('#pop div').innerHTML=html;$('#pop').hidden=false}
+function openPop(html,top){$('#pop div').innerHTML=html;$('#pop').hidden=false;$('#pop').classList.toggle('top',!!top)}
 function closePop(){$('#pop').hidden=true}
 function remind(){
  const last=lv==LEVELS.length-1;
@@ -332,7 +338,7 @@ function save(){
 function preview(url){
  const win=isWin(),last=lv==LEVELS.length-1;
  openPop(`<h2>你的作品</h2><img src="${url}" alt="我拼的洞庭風景"><p>請確認圖片已存好。沒有看到下載的檔案時，<b>長按上面的圖片</b>儲存。</p>
- <div class="bar">${win?`<button class="main" data-p="done">${last?'我存好了':'我存好了，前往下一關 →'}</button>`:''}<button data-p="close">回到畫面</button></div>`);
+ <div class="bar">${win?`<button class="main" data-p="done">${last?'我存好了，合成作業圖 →':'我存好了，前往下一關 →'}</button>`:''}<button data-p="close">回到畫面</button></div>`);
 }
 $('#pop').onclick=e=>{
  const p=e.target.dataset.p;
@@ -340,10 +346,61 @@ $('#pop').onclick=e=>{
  else if(p=='close')closePop();
  else if(p=='done'){
   closePop();saved[lv]=true;
+  snap[lv]=pics[lv].map(({id,x,y,s})=>({id,x,y,s})); // 作業圖用過關當下的版本
   if(lv<LEVELS.length-1){unlocked=Math.max(unlocked,lv+1);load(lv+1);$('#nav').scrollIntoView({behavior:'smooth'})}
-  else{draw();msg.textContent='🎉 三關全部完成，作品也存好了！'}
+  else{draw();msg.textContent='🎉 三關全部完成，作品也存好了！';homework()}
  }
+ else if(p=='hw')homework();
 };
+// ── 合成作業圖：三關過關的畫＋簡答，合成一張 ──
+const snap=[null,null,null],info={cls:'',no:'',name:'',answer:''};
+const QUESTION='下一段的「古仁人」，為什麼能「不以物喜，不以己悲」？';
+function ready(){return snap.every(Boolean)}
+function homework(){
+ openPop(`<h2>📒 合成作業圖</h2><p>填好資料，三幅畫會合成<b>一張圖</b>，交這一張給老師就好。</p>
+ <form novalidate><label>班級<input name="cls" maxlength="10" autocomplete="off"></label><label>座號<input name="no" maxlength="3" inputmode="numeric" autocomplete="off"></label><label>姓名<input name="name" maxlength="10" autocomplete="off"></label>
+ <label class="wide">想一想：${QUESTION}<textarea name="answer" rows="3" maxlength="120"></textarea></label><p id="hwerr" role="alert"></p>
+ <div class="bar"><button class="main">合成作業圖</button><button type="button" data-p="close">回到畫面</button></div></form>`,true);
+ const f=$('#pop form');
+ for(const k in info){f.elements[k].value=info[k];f.elements[k].oninput=e=>{info[k]=e.target.value;$('#hwerr').textContent=''}}
+ f.onsubmit=e=>{
+  e.preventDefault();
+  for(const k in info)info[k]=info[k].trim();
+  info.no=info.no.normalize('NFKC'); // 全形數字也可以
+  if(!info.cls||!info.name||!/^\d{1,3}$/.test(info.no)){$('#hwerr').textContent='請填好班級、座號（數字）和姓名。';return}
+  makeSheet();
+ };
+}
+function picture(i,list){
+ const c=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ c.setAttribute('viewBox','0 0 1000 600');c.setAttribute('width',1000);c.setAttribute('height',600);
+ c.innerHTML=backdrop(i)+list.map(o=>`<g transform="${tf(o)}">${ART[o.id]}</g>`).join('');
+ return new Promise((ok,no)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=no;
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c))});
+}
+async function makeSheet(){
+ const imgs=await Promise.all(snap.map((list,i)=>picture(i,list)));
+ const v=document.createElement('canvas');v.width=1640;v.height=1196;
+ const g=v.getContext('2d'),font=(n,b)=>g.font=`${b?'bold ':''}${n}px "Noto Serif TC","PMingLiU",serif`;
+ g.fillStyle='#f4ecdc';g.fillRect(0,0,v.width,v.height);
+ g.textBaseline='middle';g.fillStyle='#2e2a24';font(52,true);g.fillText('岳陽樓記',20,56);
+ g.textAlign='right';font(40,true);g.fillText(`班級 ${info.cls}　座號 ${info.no.padStart(2,'0')}　${info.name}`,1620,58,1300);g.textAlign='left';
+ const cells=[[14,110],[826,110],[14,652],[826,652]];
+ imgs.forEach((img,i)=>{const [x,y]=cells[i];font(32,true);g.fillText(LEVELS[i].name,x+6,y+24);g.drawImage(img,x,y+50,800,480)});
+ const [x,y]=cells[3];
+ g.fillStyle='#2e2a24';font(32,true);g.fillText('想一想',x+6,y+24);
+ g.fillStyle='#fffaf0';g.fillRect(x,y+50,800,480);
+ let line=y+96;
+ const wrap=(text,size,bold,color)=>{font(size,bold);g.fillStyle=color;let row='';
+  const out=()=>{g.fillText(row,x+28,line);line+=size*1.6;row=''};
+  for(const ch of text){if(ch=='\n'){out();continue}if(g.measureText(row+ch).width>744)out();row+=ch;if(line>y+505)return}
+  if(row)out();};
+ wrap(QUESTION.replace('，為什麼','，\n為什麼'),30,true,'#8a3b1f');line+=16;wrap(info.answer||'（未作答）',32,false,'#2e2a24');
+ const name=`岳陽樓記_${info.cls}_${info.no.padStart(2,'0')}號_${info.name}.png`.replace(/[\\/:*?"<>|]/g,'');
+ v.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+ openPop(`<h2>你的作業圖</h2><img src="${v.toDataURL('image/png')}" alt="合成的作業圖"><p>沒有看到下載的檔案時，<b>長按上面的圖片</b>儲存，再交給老師。</p>
+ <div class="bar"><button data-p="hw">修改資料</button><button data-p="close">回到畫面</button></div>`);
+}
 $('#nav').onclick=e=>{
  const n=e.target.dataset.l;
  if(n==null)return;
@@ -354,6 +411,7 @@ $('#cats').onclick=e=>{if(e.target.dataset.c!=null)showCat(+e.target.dataset.c)}
 $('#tools').onclick=e=>{
  const t=e.target.dataset.t,o=pics[lv][sel];
  if(t=='check')check();
+ else if(t=='hw')homework();
  else if(t=='save')save();
  else if(t=='clear'){if(pics[lv].length&&confirm('要清空這一關的畫面嗎？')){pics[lv]=[];checked[lv]=false;sel=null;changed()}}
  else if(o){
@@ -366,6 +424,7 @@ addEventListener('keydown',e=>{if($('#pop').hidden&&(e.key=='Delete'||e.key=='Ba
 $('#result').onclick=e=>{
  const r=e.target.dataset.r;
  if(r=='save')save();
+ else if(r=='hw')homework();
  else if(r=='fix'){pics[lv]=pics[lv].filter((o,i)=>!o.checked||status(o,i));sel=null;changed()}
  else if(r=='next'){load(lv+1);$('#nav').scrollIntoView({behavior:'smooth'})}
 };
