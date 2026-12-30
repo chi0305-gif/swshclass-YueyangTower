@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>岳陽樓記｜拼出洞庭風景</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4ecdc;color:#2e2a24;font-family:"Noto Serif TC","PMingLiU",serif;line-height:1.7}
+main{max-width:1000px;margin:auto;padding:12px}
+h1{font-size:1.5rem;margin:4px 0}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:2px solid #8a6d3b;background:#fffaf0;border-radius:10px;padding:6px 14px;color:inherit}
+button[aria-pressed=true]{background:#8a6d3b;color:#fff}
+#text{background:#fffaf0;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:1.15rem}
+#text span{border-bottom:2px dashed #c9b48a;transition:background .4s}
+#text span.on{background:#ffe38a;border-bottom-color:#c78a00}
+#text span.plain{border:0}
+#msg{min-height:1.7em;font-weight:bold;color:#8a3b1f;margin:6px 0}
+svg{width:100%;height:auto;display:block;border-radius:12px;touch-action:manipulation}
+#tray{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.item{display:flex;flex-direction:column;align-items:center;width:104px;padding:4px;touch-action:none;user-select:none}
+.item svg{width:80px;height:60px;pointer-events:none}
+.item.sel{outline:4px solid #d2691e}
+#ghost{position:fixed;width:120px;height:90px;pointer-events:none;transform:translate(-50%,-50%);display:none}
+.placed{animation:pop .5s}
+@keyframes pop{from{opacity:0}to{opacity:1}}
+.rain{animation:fall .6s linear infinite}
+@keyframes fall{from{transform:translateY(-30px)}to{transform:translateY(30px)}}
+.bob{animation:bob 2.5s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>岳陽樓記：拼出洞庭風景</h1>
+<p style="margin:0 0 8px">讀課文，點一個景物再點畫面（或直接拖過去），拼出范仲淹眼中的圖。小心，有些景物不屬於這幅畫！</p>
+<nav id="nav"></nav>
+<div id="text"></div>
+<div id="msg" role="status" aria-live="polite"></div>
+<svg id="stage" viewBox="0 0 1000 600" aria-label="洞庭湖畫面"></svg>
+<div id="tray"></div>
+</main>
+<svg id="ghost" viewBox="-80 -60 160 120"></svg>
+<script>
+// 每個景物以 (0,0) 為中心繪製
+const many=(pts,f)=>pts.map(([x,y])=>f(x,y)).join('');
+const P=(d,fill,stroke='none',w=4)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const E=(x,y,rx,ry,f)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}"/>`;
+const boat=(sail)=>P('M-60 10H60L40 35H-40Z','#6b4423')+P('M0 10V-50','none','#4a2f18',5)+P('M3 -48L42 0H3Z',sail);
+const gull=(x,y)=>P(`M${x-22} ${y}Q${x-11} ${y-15} ${x} ${y}Q${x+11} ${y-15} ${x+22} ${y}`,'none','#fff',6)+P(`M${x-22} ${y}Q${x-11} ${y-15} ${x} ${y}Q${x+11} ${y-15} ${x+22} ${y}`,'none','#456',2);
+const fish=(x,y)=>E(x,y,22,10,'#f08a24')+P(`M${x+18} ${y}l18 -12v24Z`,'#d9452b')+C(x-10,y-2,2.5,'#000');
+const person=(robe,mouth)=>P('M-22 45L-12 -8H12L22 45Z',robe)+C(0,-24,16,'#f2c9a0')+P('M-15 -36H15L10 -50H-10Z','#222')+C(-6,-26,2,'#000')+C(6,-26,2,'#000')+P(mouth,'none','#5a2a1a',2.5);
+const ART={
+ sun:C(0,0,34,'#ffb627')+many([[0,-50],[35,-35],[50,0],[35,35],[0,50],[-35,35],[-50,0],[-35,-35]],(x,y)=>C(x,y,6,'#ffb627')),
+ cloud:E(-30,5,45,28,'#4d535e')+E(20,-8,50,34,'#5b616d')+E(45,12,35,22,'#4d535e'),
+ rain:many([[-55,-25],[-20,-35],[15,-22],[50,-32],[-40,10],[-5,0],[30,14],[60,4],[-58,35],[5,38],[42,40]],(x,y)=>P(`M${x} ${y}l-8 18`,'none','#8fb8e0',4)),
+ wind:P('M-60 -20H20C55 -20 50 -55 22 -40M-50 5H45C75 5 70 45 40 30M-60 30H5','none','#dfe6ec',7),
+ wave:P('M-70 30Q-45 -55 -5 -20Q-25 -15 -22 2Q5 -5 15 30ZM0 30Q25 -35 65 -10Q45 -5 48 10Q62 8 70 30Z','#8d7b55','#e9e0c8'),
+ fog:E(-25,0,55,20,'#cfd3d6')+E(30,10,55,20,'#dde0e2')+E(0,-14,45,18,'#e6e8ea'),
+ wreck:`<g transform="rotate(38)">${boat('#998f80')}</g>`+P('M30 -5L62 -40M45 25L70 12','none','#4a2f18',6),
+ tiger:E(0,12,38,22,'#e8861e')+C(-30,-8,22,'#f09a2e')+C(-45,-25,8,'#e8861e')+C(-15,-27,8,'#e8861e')+P('M-4 -8l-4 18M14 -8v18M30 -3l3 16M-34 -28v10','none','#2b1a0a',5)+C(-38,-10,3,'#000')+C(-23,-10,3,'#000')+P('M-38 2Q-30 14 -22 2Z','#7a1c10'),
+ ape:P('M-20 -55Q10 -70 45 -50','none','#4a2f18',8)+P('M0 -5L18 -55M-8 25l-14 24M10 25l16 22','none','#5d4030',9)+E(0,15,17,22,'#5d4030')+C(-3,-12,16,'#5d4030')+E(-3,-8,9,10,'#e3bf98')+C(-7,-11,2,'#000')+C(1,-11,2,'#000'),
+ sad:person('#59606e','M-7 -14Q0 -22 7 -14')+C(9,-19,3,'#6ab0ff'),
+ happy:person('#b5472f','M-8 -19Q0 -9 8 -19')+P('M12 5L32 -10','none','#f2c9a0',7)+P('M25 -24H43L38 -8H30Z','#e8d9a8','#8a6d3b',2),
+ calm:P('M-65 -12H-10M15 -12H65M-40 6H30M-60 24H-25M5 24H55','none','#e8fbff',5),
+ gulls:gull(-35,-15)+gull(25,-28)+gull(10,18),
+ fish:fish(-30,-12)+fish(30,8)+fish(-18,28),
+ flower:many([[-50,20],[-20,28],[15,18],[48,26]],(x,y)=>P(`M${x} ${y+25}V${y-15}M${x} ${y+25}l-14 -30M${x} ${y+25}l14 -30`,'none','#2e8b57',4)+C(x,y-18,9,'#b98ae0')+C(x,y-18,3,'#ffe27a')),
+ breeze:P('M-60 -10Q-20 -35 10 -10T65 -15M-45 18Q-10 -2 20 18T60 15','none','#a9d6ff',6),
+ moon:C(0,0,44,'#fff5c2')+C(-14,-10,8,'#eee0a0')+C(12,14,11,'#eee0a0'),
+ gold:many([[-55,-30],[-10,-35],[30,-20],[-35,-5],[5,0],[55,10],[-55,22],[-15,28],[28,32]],(x,y)=>P(`M${x-14} ${y}h28`,'none','#ffd84a',5)),
+ jade:`<circle r="30" fill="none" stroke="#d8f5df" stroke-width="14" opacity=".85"/>`,
+ song:boat('#e9d9b0')+P('M38 -30v-24l18 -5v22','none','#fff',4)+C(33,-29,6,'#fff')+C(51,-35,6,'#fff'),
+};
+const sky=[0,0,1000,250], mount=[0,150,780,370], water=[0,330,780,510], shore=[0,470,1000,600], tower=[760,150,1000,600];
+// id: [名稱, 圖, 對應句子, 可放區域, 提示, 完成位置[x,y,縮放]]
+const LEVELS=[
+{name:'一、雨景（若夫）',bg:['#aab7c4','#d7dde2'],water:'#6f7f7e',
+ text:['若夫','淫雨霏霏','，連月不開，','陰風怒號','，','濁浪排空','；','日星隱耀','，','山岳潛形','；商旅不行，','檣傾楫摧','；薄暮冥冥，','虎嘯','','猿啼','。登斯樓也，則有','去國懷鄉，憂讒畏譏，滿目蕭然，感極而悲','者矣。'],
+ base:['sun',210,95,1],
+ items:[
+  ['rain','綿綿陰雨','rain',1,sky,'雨從天上落下。',[[180,200,1.3],[430,230,1.3],[660,190,1.3]]],
+  ['wind','怒號的風','wind',3,[0,0,780,450],'風吹在天空和湖面上。',[[365,160,1.2]]],
+  ['wave','滔天濁浪','wave',5,water,'浪在湖裡。',[[130,430,1.3],[400,455,1.6],[640,420,1.2]]],
+  ['cloud','烏雲蔽日','cloud',7,[100,0,330,220],'想想「日星隱耀」：要用它遮住太陽。',[[208,95,1.8],[520,65,1.4],[760,85,1.2]]],
+  ['fog','濃霧','fog',9,mount,'「山岳潛形」：用它蓋住遠山。',[[170,285,1.9],[470,275,2.1]]],
+  ['wreck','傾倒的船','wreck',11,water,'船在湖面上。',[[280,385,1.1]]],
+  ['tiger','老虎','tiger',13,mount,'虎在山林裡。',[[90,335,.9]]],
+  ['ape','猿猴','ape',15,mount,'猿在山上的樹間。',[[640,285,.9]]],
+  ['sad','遷客（悲）','sad',17,tower,'「登斯樓也」：人要在岳陽樓上。',[[875,304,1]]]],
+ end:'雨景完成！陰雨、濁浪、虎嘯猿啼，登樓的遷客「感極而悲」。'},
+{name:'二、晴景（至若）',bg:['#7cc4f2','#e6f6ff'],water:'#3fa9c9',
+ text:['至若','春和景明','，','波瀾不驚','，上下天光，一碧萬頃；','沙鷗翔集','，','錦鱗游泳','，','岸芷汀蘭','，郁郁青青。'],
+ items:[
+  ['sun','和煦太陽','sun',1,sky,'太陽在天上。',[[210,95,1.3]]],
+  ['calm','平靜水波','calm',3,water,'「波瀾不驚」說的是湖水。',[[180,375,1.3],[480,440,1.5],[680,380,1]]],
+  ['gulls','沙鷗','gulls',5,[0,0,780,520],'沙鷗在空中飛翔、在沙洲聚集。',[[390,150,1.2],[600,240,.9]]],
+  ['fish','錦鱗','fish',7,water,'魚要在水裡游。',[[330,430,1]]],
+  ['flower','芷草蘭花','flower',9,shore,'「岸芷汀蘭」長在岸邊和沙洲。',[[110,530,1.2],[300,545,1],[660,540,1.1]]]],
+ end:'白天的晴景完成！接著看「而或長煙一空」的月夜。'},
+{name:'三、月夜（而或）',bg:['#16244a','#4a5f8f'],water:'#1f4670',
+ text:['而或','長煙一空','，','皓月千里','，','浮光躍金','，','靜影沉璧','，','漁歌互答','，此樂何極！登斯樓也，則有','心曠神怡，寵辱偕忘，把酒臨風，其喜洋洋','者矣。'],
+ mist:true,
+ items:[
+  ['breeze','清風掃煙','breeze',1,mount,'「長煙一空」：把風拖到煙霧上。',[]],
+  ['moon','皓月','moon',3,sky,'月亮在天上。',[[520,100,1.2]]],
+  ['gold','浮動金光','gold',5,water,'月光映在水面上。',[[520,390,1.4]]],
+  ['jade','沉璧月影','jade',7,water,'「靜影沉璧」是水中的月影。',[[520,470,1.1]]],
+  ['song','唱歌的漁舟','song',9,water,'漁船在湖上。',[[170,415,1],[680,385,.8]]],
+  ['happy','把酒的人（喜）','happy',11,tower,'「登斯樓也」：人要在岳陽樓上。',[[875,304,1]]]],
+ end:'月夜完成！登樓的人「其喜洋洋」。想一想：下一段的「古仁人」，為什麼能「不以物喜，不以己悲」？'}];
+
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),tray=$('#tray'),msg=$('#msg'),ghost=$('#ghost');
+let lv,done,sel;
+const at=(art,[x,y,s],cls='')=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="${cls}">${ART[art]}</g></g>`;
+
+function scene(L){
+ const roof=y=>P(`M770 ${y}Q800 ${y-5} 815 ${y-35}H935Q950 ${y-5} 980 ${y}Z`,'#d9a521','#7a5a10',3);
+ return `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${L.bg[0]}"/><stop offset="1" stop-color="${L.bg[1]}"/></linearGradient></defs>
+ <rect width="1000" height="600" fill="url(#g)"/>
+ ${L.base?at(L.base[0],L.base.slice(1)):''}
+ ${P('M0 340L80 250L170 300L300 190L420 300L510 240L640 340Z','#5d7f6e')}${P('M420 340L600 245L700 300L780 260L900 340Z','#476a5a')}
+ <rect y="335" width="1000" height="265" fill="${L.water}"/>
+ ${P('M0 600V500Q80 480 160 520T360 560L380 600ZM560 600Q620 500 720 520T850 480H1000V600Z','#b59f6b')}
+ <rect x="800" y="420" width="150" height="90" fill="#8c8478"/><rect x="815" y="360" width="120" height="60" fill="#a8352a"/>
+ ${roof(365)}<path d="M825 265V330M875 265V330M925 265V330" stroke="#a8352a" stroke-width="10"/><rect x="805" y="348" width="140" height="7" fill="#7a2018"/>${roof(270)}
+ <text x="875" y="402" text-anchor="middle" font-size="28" fill="#ffe9a8">岳陽樓</text>
+ ${L.mist?`<g id="mist" opacity=".8">${at('fog',[200,280,2.3])}${at('fog',[480,260,2.6])}</g>`:''}
+ <g id="layer"></g>`;
+}
+function load(i){
+ lv=i;done=new Set();sel=null;const L=LEVELS[i];
+ $('#nav').innerHTML=LEVELS.map((l,n)=>`<button data-l="${n}" aria-pressed="${n==i}">${l.name}</button>`).join('')+'<button data-l="r">重玩本關</button>';
+ $('#text').innerHTML=L.text.map((t,n)=>`<span id="t${n}" class="${L.items.some(a=>a[3]==n)?'':'plain'}">${t}</span>`).join('');
+ stage.innerHTML=scene(L);msg.textContent='';
+ // 混入其他關卡的景物作干擾
+ const others=LEVELS.filter((_,n)=>n!=i).flatMap(l=>l.items).filter(a=>!L.items.some(b=>b[0]==a[0])&&a[0]!='breeze');
+ const list=[...L.items,...others.sort(()=>Math.random()-.5).slice(0,2)].sort(()=>Math.random()-.5);
+ tray.innerHTML=list.map(a=>`<button class="item" data-id="${a[0]}" aria-pressed="false"><svg viewBox="-80 -60 160 120" style="background:#8fa9bd;border-radius:6px">${ART[a[2]]}</svg>${a[1]}</button>`).join('');
+}
+function select(id){
+ sel=id;tray.querySelectorAll('.item').forEach(b=>b.classList.toggle('sel',b.dataset.id==id));
+}
+function place(cx,cy){
+ if(!sel)return;
+ const L=LEVELS[lv],it=L.items.find(a=>a[0]==sel);
+ const p=new DOMPoint(cx,cy).matrixTransform(stage.getScreenCTM().inverse());
+ if(!it){msg.textContent='再讀一次課文：這個景物不屬於這一幅畫喔。';return}
+ const [id,name,art,line,[x1,y1,x2,y2],hint,spots]=it;
+ if(p.x<x1||p.x>x2||p.y<y1||p.y>y2){msg.textContent='位置不太對。'+hint;return}
+ done.add(id);
+ const cls=art=='rain'?'placed rain':['gulls','song','wreck','fish'].includes(art)?'placed bob':'placed';
+ $('#layer').insertAdjacentHTML('beforeend',`<g>${spots.map(s=>at(art,s,cls)).join('')}</g>`);
+ if(id=='breeze')$('#mist').remove();
+ $('#t'+line).classList.add('on');
+ tray.querySelector(`[data-id="${id}"]`).remove();select(null);
+ msg.textContent=done.size==L.items.length?'🎉 '+L.end:`答對了！${name} → 「${L.text[line]}」`;
+}
+$('#nav').onclick=e=>{const l=e.target.dataset.l;if(l!=null)load(l=='r'?lv:+l)};
+stage.onclick=e=>place(e.clientX,e.clientY);
+let drag=null;
+tray.onpointerdown=e=>{const b=e.target.closest('.item');if(!b)return;select(b.dataset.id);drag={x:e.clientX,y:e.clientY,b,moved:false};};
+tray.onclick=e=>{const b=e.target.closest('.item');if(b){select(b.dataset.id);msg.textContent='現在點一下畫面上你想放的位置。'}};
+addEventListener('pointermove',e=>{
+ if(!drag)return;
+ if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+ drag.moved=true;ghost.innerHTML=drag.b.querySelector('svg').innerHTML;
+ Object.assign(ghost.style,{display:'block',left:e.clientX+'px',top:e.clientY+'px'});
+});
+function endDrag(e){
+ if(!drag)return;const d=drag;drag=null;ghost.style.display='none';
+ if(e.type=='pointerup'&&d.moved){const r=stage.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)place(e.clientX,e.clientY)}
+}
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+load(0);
+</script>
+</body>
+</html>
