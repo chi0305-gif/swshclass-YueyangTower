@@ -140,7 +140,7 @@ const PEOPLE=['exileHappy','poetHappy'];
 const LEVELS=[
 {name:'一、雨景（若夫）',sky:['#aab7c4','#d7dde2'],lake:['#7d908f','#596b6c'],
  text:['若夫','淫雨霏霏','，連月不開，','陰風怒號','，','濁浪排空','；','日星隱耀','，','山岳潛形','；商旅不行，','檣傾楫摧','；薄暮冥冥，','虎嘯','','猿啼','。','登斯樓也','，則有','去國懷鄉，憂讒畏譏，滿目蕭然，感極而悲','者矣。'],
- need:[[1,['rain']],[3,['wind']],[5,['wave']],[7,['cloud']],[9,['fog']],[11,['wreck']],[13,['tiger']],[15,['ape']],[17,['tower']],[19,['exileSad','poetSad']]],
+ need:[[1,['rain']],[3,['wind']],[5,['wave']],[7,['cloud']],[9,['fog']],[11,['wreck']],[13,['tiger']],[15,['ape']],[17,['tower']],[19,['exileSad']],[19,['poetSad']]],
  ok:[],
  hide:{sun:'cloud',star:'cloud',mountain:'fog'},
  end:'全部正確！你拼出了「若夫」的雨景。'},
@@ -188,8 +188,8 @@ function draw(){
 }
 function paintText(){
  const L=LEVELS[lv];
- $('#text').innerHTML=L.text.map((t,n)=>{const q=L.need.find(x=>x[0]==n);
-  const c=!q?'plain':checked?(pics[lv].some(o=>q[1].includes(o.id))?'on':'miss'):'';
+ $('#text').innerHTML=L.text.map((t,n)=>{const q=L.need.filter(x=>x[0]==n);
+  const c=!q.length?'plain':checked?(q.every(([,a])=>pics[lv].some(o=>a.includes(o.id)))?'on':'miss'):'';
   return `<span id="t${n}" class="${c}">${t}</span>`}).join('');
 }
 function changed(){if(checked){checked=false;paintText();msg.textContent=''}draw()}
