@@ -11,7 +11,7 @@ main{max-width:1000px;margin:auto;padding:12px}
 h1{font-size:1.5rem;margin:4px 0}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 button{font:inherit;cursor:pointer;border:2px solid #8a6d3b;background:#fffaf0;border-radius:10px;padding:4px 14px;color:inherit}
-button:disabled{opacity:.4;cursor:default}
+button:disabled,button[aria-disabled=true]{opacity:.4;cursor:default}
 button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 #check{background:#b5472f;border-color:#8a2f1c;color:#fff;font-weight:bold}
 #text{background:#fffaf0;border-radius:10px;padding:8px 14px;font-size:1.1rem}
@@ -196,6 +196,10 @@ const stage=$('#stage'),tray=$('#tray'),msg=$('#msg'),ghost=$('#ghost');
 const pics=[[],[],[]];  // 每關各自保留學生的作品
 let lv=0,cat=0,tool=null,sel=null,drag=null;
 const checked=[false,false,false]; // 各關是否檢查過
+let unlocked=0; // 依課文順序：全部正確才開放下一關
+function paintNav(){
+ $('#nav').innerHTML=LEVELS.map((l,n)=>`<button data-l="${n}" aria-pressed="${n==lv}" aria-disabled="${n>unlocked}">${n>unlocked?'🔒 ':''}${l.name}</button>`).join('');
+}
 const order=[...ITEMS].sort(()=>Math.random()-.5);
 const anim={rain:'rain',snow:'rain',gulls:'bob',song:'bob',wreck:'bob',sailboat:'bob',duck:'bob',butterfly:'bob'};
 
@@ -254,6 +258,7 @@ function paintResult(){
  const bad=pic.filter((o,i)=>o.checked&&!status(o,i)).length,fresh=pic.filter(o=>!o.checked).length;
  const miss=[...new Set(L.need.filter(([,a])=>!has(a)).map(([n])=>L.text[n]))];
  const win=got==L.need.length&&!bad&&!fresh;
+ if(win&&lv==unlocked&&lv<LEVELS.length-1){unlocked++;paintNav()}
  box.innerHTML=win?`<p><b>🎉 ${L.end}</b></p>`
   :`<p><b>課文景物完成 ${got}／${L.need.length}，放錯的圖案 ${bad} 個。</b></p>`
    +(miss.length?`<p>還沒畫到：${miss.map(t=>`「${t}」`).join('')}</p>`:'')
@@ -266,7 +271,7 @@ function changed(){msg.textContent='';draw()}
 function remove(i){pics[lv].splice(i,1);sel=null;changed()}
 function load(i){
  lv=i;sel=null;msg.textContent='';
- $('#nav').innerHTML=LEVELS.map((l,n)=>`<button data-l="${n}" aria-pressed="${n==i}">${l.name}</button>`).join('');
+ paintNav();
  scene();draw();
 }
 function showCat(c){
@@ -299,7 +304,12 @@ function save(){
  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c));
 }
 
-$('#nav').onclick=e=>{if(e.target.dataset.l!=null)load(+e.target.dataset.l)};
+$('#nav').onclick=e=>{
+ const n=e.target.dataset.l;
+ if(n==null)return;
+ if(+n>unlocked){msg.textContent=`要照課文順序喔！先完成「${LEVELS[unlocked].name}」，全部正確後才能進下一關。`;return}
+ load(+n);
+};
 $('#cats').onclick=e=>{if(e.target.dataset.c!=null)showCat(+e.target.dataset.c)};
 $('#tools').onclick=e=>{
  const t=e.target.dataset.t,o=pics[lv][sel];
