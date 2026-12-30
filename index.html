@@ -192,7 +192,7 @@ const CATS=['天象','山水樓閣','動物','花木','人物舟船'];
 // ── 關卡：need=[課文句子序號, 符合的圖案]；ok=可有可無、不算錯 ──
 const PEOPLE=['exileHappy','poetHappy'];
 const LEVELS=[
-{name:'一、雨景（若夫）',sky:['#aab7c4','#d7dde2'],lake:['#7d908f','#596b6c'], land:['#6f8062','#a9987a','#54503f'],
+{name:'一、雨景（若夫）',sky:['#aab7c4','#d7dde2'],lake:['#6a8b9c','#41606f'], land:['#6f8062','#a9987a','#54503f'],
  text:['若夫','淫雨霏霏','，連月不開，','陰風怒號','，','濁浪排空','；','日星隱耀','，','山岳潛形','；商旅不行，','檣傾楫摧','；薄暮冥冥，','虎嘯','','猿啼','。','登斯樓也','，則有','去國懷鄉，憂讒畏譏，滿目蕭然，感極而悲','者矣。'],
  need:[[1,['rain']],[3,['wind']],[5,['wave']],[7,['cloud']],[9,['fog']],[11,['wreck']],[13,['tiger']],[15,['ape']],[17,['tower']],[19,['exileSad']],[19,['poetSad']]],
  ok:[],
@@ -229,9 +229,15 @@ function land([grass,sand,line]){
  ${P('M640 600Q672 512 735 468Q800 418 880 405Q945 396 1000 388V600Z',sand,line,3)}${P('M682 600Q712 525 765 492Q820 447 890 435Q950 426 1000 420V600Z',grass,'none')}
  ${tuft(60,540)+tuft(180,570)+tuft(760,540)+tuft(930,490)+tuft(850,570)}</g>`;
 }
+// 水波紋：越靠近下方越大，看得出是湖面
+const ripples=()=>[[356,30,70],[380,38,95],[410,48,115],[445,58,140],[485,70,165],[530,84,195],[578,96,220]].map(([y,w,gap],r)=>{
+ let d='';for(let x=(r%2?gap/2:8);x<1000;x+=gap)d+=`M${x} ${y}q${w/4} ${-w/6} ${w/2} 0t${w/2} 0`;
+ return `<path d="${d}" fill="none" stroke="#fff" stroke-width="${2+r*.5}" stroke-linecap="round" opacity=".5"/>`}).join('');
+// 文字標示只出現在遊戲畫面，存圖與作業圖不含
+const tag=(t,x,y)=>`<g class="ui" pointer-events="none"><rect x="${x-70}" y="${y-25}" width="140" height="50" rx="25" fill="#fff" opacity=".85"/><text x="${x}" y="${y+12}" text-anchor="middle" font-size="34" font-weight="bold" fill="#2e4a5c">${t}</text></g>`;
 const backdrop=i=>{const L=LEVELS[i];return `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${L.sky[0]}"/><stop offset="1" stop-color="${L.sky[1]}"/></linearGradient>
  <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${L.lake[0]}"/><stop offset="1" stop-color="${L.lake[1]}"/></linearGradient></defs>
- <rect width="1000" height="600" fill="url(#sky)"/><rect y="335" width="1000" height="265" fill="url(#lake)"/>${land(L.land)}`};
+ <rect width="1000" height="600" fill="url(#sky)"/><rect y="335" width="1000" height="265" fill="url(#lake)"/>${ripples()}<path d="M0 335H1000" stroke="#fff" stroke-width="4" opacity=".85"/>${land(L.land)}${tag('天空',500,40)}${tag('洞庭湖',520,563)}`};
 function scene(){stage.innerHTML=backdrop(lv)+'<g id="layer"></g><g id="marks" class="ui"></g>'}
 const tf=o=>`translate(${o.x} ${o.y}) scale(${o.s})`;
 function status(o,i){
@@ -365,6 +371,7 @@ function picture(i,list){
  const c=document.createElementNS('http://www.w3.org/2000/svg','svg');
  c.setAttribute('viewBox','0 0 1000 600');c.setAttribute('width',1600);c.setAttribute('height',960);
  c.innerHTML=backdrop(i)+list.map(o=>`<g transform="${tf(o)}">${ART[o.id]}</g>`).join('');
+ c.querySelectorAll('.ui').forEach(x=>x.remove());
  return new Promise((ok,no)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=no;
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c))});
 }
