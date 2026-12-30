@@ -86,6 +86,8 @@ const poetHat=P('M-15 -34Q-34 -30 -34 -10M15 -34Q34 -30 34 -10','none','#2c7a78'
 const exile=face=>C(-24,10,14,'#d2a95f')+P('M-30 0L-18 -4','none',O,3)+body('#6d7687')+head+face+officialHat;
 const poet=face=>body('#4f9d8f')+head+face+poetHat+P('M14 12H40V40H14Z','#fff6da')+P('M19 20H35M19 27H35M19 34H29','none','#8a6d3b',2)+P('M-30 36L-14 2','none','#8a5a2b',4)+P('M-32 42l-2 8l8 -5Z','#222');
 
+// 舉杯的手臂與酒杯（開心的遷客、騷人用）
+const cup=c=>P('M14 14Q34 18 42 0','none',O,13)+P('M14 14Q34 18 42 0','none',c,9)+C(42,-1,6,'#ffd9b3')+P('M32 -23H54Q53 -7 43 -7Q33 -7 32 -23Z','#e9d8a8')+P('M36 -19H50','none','#b5472f',3);
 const ART={
  sun:rep([[0],[45],[90],[135],[180],[225],[270],[315]],a=>`<g transform="rotate(${a})">${P('M-8 -39L0 -56L8 -39Z','#ff9f1c','#c96f00',2)}</g>`)+C(0,0,33,'#ffd23f','#c98600',3)+C(0,0,22,'#ffe17a','none')+eyes(-10,10,-3)+P('M-9 8Q0 16 9 8'),
  moon:C(0,0,50,'#fff7c9','none')+C(0,0,40,'#fff1a8','#c9a227',3)+C(-14,-12,9,'#f0dc85','none')+C(14,10,12,'#f0dc85','none')+C(-10,20,5,'#f0dc85','none'),
@@ -125,8 +127,7 @@ const ART={
  wreck:`<g transform="translate(-6 8) rotate(28)">${hull(4)+P('M-4 4V-34L2 -26L6 -36','none','#6d4120',7)+P('M2 -22L36 -16L26 -6L34 -4L4 0Z','#cfc3a8')}</g>`+P('M18 -52L52 -30M30 46L66 34','none','#8a5a2b',6)+water(42)+rep([[-50,24],[-40,8],[56,12],[46,-2]],(x,y)=>drop(x,y)),
  song:hull(14)+P('M10 14V-48','none','#6d4120',5)+P('M13 -46Q50 -20 48 6H13Z','#f3deac')+body('#3f7cac').replace(/^/,'<g transform="translate(-26 -4) scale(.5)">')+head+happy+P('M-40 -26Q0 -66 40 -26Z','#d9b45b')+'</g>'+note(-58,-28)+note(-22,-38)+water(46),
  sailboat:hull(14)+P('M-2 14V-54','none','#6d4120',5)+P('M2 -52Q52 -24 50 6H2Z','#fff')+P('M-6 -40Q-44 -10 -48 6H-6Z','#f6f0e0')+P('M-2 -54l18 6l-18 7Z','#e4572e')+water(46),
- exileSad:exile(sad),exileHappy:exile(happy),poetSad:poet(sad),poetHappy:poet(happy),
- drinker:body('#b5472f')+head+happy+P('M-17 -34Q-14 -48 0 -48Q14 -48 17 -34Q0 -42 -17 -34Z','#2b2b33')+C(0,-49,7,'#2b2b33')+P('M14 12Q28 14 36 -4','none','#b5472f',10)+C(36,-5,5,'#ffd9b3')+P('M27 -24H47Q46 -10 37 -10Q28 -10 27 -24Z','#e9d8a8')+P('M-38 24q-10 4 -8 16q2 10 14 10q12 0 12 -12q-2 -10 -10 -14q4 -6 0 -10q-6 -2 -8 2q-2 6 0 8Z','#c98a3a'),
+ exileSad:exile(sad),exileHappy:exile(happy)+cup('#6d7687'),poetSad:poet(sad),poetHappy:poet(happy)+cup('#4f9d8f'),
  teapot:P('M32 -2Q66 -6 52 20Q46 30 30 26','none','#8a4a33',10)+P('M-30 8Q-52 6 -54 -20L-42 -24Q-40 -6 -26 -6Z','#a95f43')+E(2,14,38,30,'#a95f43')+E(2,-15,22,7,'#8a4a33')+C(2,-26,7,'#8a4a33')+P('M-16 4Q-20 16 -12 28','none','#d99c80',4)+P('M-50 -34q8 -8 0 -16M-36 -36q8 -8 0 -16','none','#8aa0ad',3),
  farmer:body('#8c9a4f')+head+happy.replace('M-9 -9Q0 4 9 -9Z','M-8 -7Q0 -2 8 -7').replace('#c24b36','none')+P('M-42 -28Q-14 -36 0 -58Q14 -36 42 -28Q0 -40 -42 -28Z','#e3c16f')+P('M30 52L40 -14','none','#8a5a2b',5)+P('M40 -14L60 -8L56 6L46 -2Z','#8d99a6')
 };
@@ -137,7 +138,7 @@ const ITEMS=[
  ['mountain','遠山',1,2.4],['tower','岳陽樓',1,2],['pagoda','寶塔',1,1.7],['pavilion','涼亭',1,1.5],['wave','巨浪',1,1.5],['calm','水波',1,1.5],['gold','金色波光',1,1.3],['jade','水中月影',1,1.2],
  ['tiger','老虎',2,1],['lion','獅子',2,1],['bear','熊',2,1],['deer','鹿',2,1],['ape','猿猴',2,1],['gulls','沙鷗',2,1.2],['swallow','燕子',2,.8],['crane','白鶴',2,1],['duck','鴨子',2,.8],['butterfly','蝴蝶',2,.7],['frog','青蛙',2,.7],['fish','魚群',2,1],
  ['flower','蘭草',3,1.2],['lotus','荷花',3,1.1],['maple','楓葉',3,.9],['bamboo','竹子',3,1.3],
- ['exileSad','遷客',4,1.1],['exileHappy','遷客',4,1.1],['poetSad','騷人',4,1.1],['poetHappy','騷人',4,1.1],['drinker','把酒的人',4,1.1],['farmer','農夫',4,1.1],['teapot','茶壺',4,.8],['wreck','破船',4,1.2],['song','唱歌漁船',4,1.2],['sailboat','帆船',4,1.2]];
+ ['exileSad','遷客',4,1.1],['exileHappy','遷客',4,1.1],['poetSad','騷人',4,1.1],['poetHappy','騷人',4,1.1],['farmer','農夫',4,1.1],['teapot','茶壺',4,.8],['wreck','破船',4,1.2],['song','唱歌漁船',4,1.2],['sailboat','帆船',4,1.2]];
 const INFO=Object.fromEntries(ITEMS.map(([id,name,cat,s])=>[id,{id,name,cat,s}]));
 const CATS=['天象','山水樓閣','動物','花木','人物舟船'];
 
@@ -153,11 +154,11 @@ const LEVELS=[
 {name:'二、晴景（至若）',sky:['#7cc4f2','#e6f6ff'],lake:['#5cc0d8','#2f8fb0'], land:['#86b860','#e6cd8e','#8d7440'],
  text:['至若','春和景明','，','波瀾不驚','，上下天光，一碧萬頃；','沙鷗翔集','，','錦鱗游泳','，','岸芷汀蘭','，郁郁青青。'],
  need:[[1,['sun']],[3,['calm']],[5,['gulls']],[7,['fish']],[9,['flower']]],
- ok:['tower','mountain','drinker',...PEOPLE],
+ ok:['tower','mountain',...PEOPLE],
  end:'全部正確！接著挑戰「而或」的月夜。'},
 {name:'三、月夜（而或）',sky:['#16244a','#4a5f8f'],lake:['#2b5580','#14304f'], land:['#3f5a4c','#8c8269','#2b2c28'],
  text:['而或','長煙一空','，','皓月千里','，','浮光躍金','，','靜影沉璧','，','漁歌互答','，此樂何極！','登斯樓也','，則有','心曠神怡，寵辱偕忘，把酒臨風，其喜洋洋','者矣。'],
- need:[[3,['moon']],[5,['gold']],[7,['jade']],[9,['song']],[11,['tower']],[13,['drinker']],[13,['exileHappy']],[13,['poetHappy']]],
+ need:[[3,['moon']],[5,['gold']],[7,['jade']],[9,['song']],[11,['tower']],[13,['exileHappy']],[13,['poetHappy']]],
  ok:['mountain'],
  end:'全部正確！想一想：下一段的「古仁人」，為什麼能「不以物喜，不以己悲」？'}];
 const $=s=>document.querySelector(s);
