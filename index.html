@@ -213,8 +213,8 @@ const stage=$('#stage'),tray=$('#tray'),msg=$('#msg'),ghost=$('#ghost');
 const pics=[[],[],[]];  // 每關各自保留學生的作品
 let lv=0,cat=0,tool=null,sel=null,drag=null;
 const checked=[false,false,false]; // 各關是否檢查過
-let unlocked=0; // 依課文順序：全部正確並存好圖，才開放下一關
-const saved=[false,false,false],reminded=[false,false,false];
+let unlocked=0; // 依課文順序：全部正確才開放下一關
+let reminded=false; // 第三關完成的提示只跳一次
 function paintNav(){
  $('#nav').innerHTML=LEVELS.map((l,n)=>`<button data-l="${n}" aria-pressed="${n==lv}" aria-disabled="${n>unlocked}">${n>unlocked?'🔒 ':''}${l.name}</button>`).join('');
 }
@@ -256,8 +256,8 @@ function draw(){
  marks.innerHTML=badges;marks.style.display='';
  for(const t of ['big','small','del'])$(`[data-t=${t}]`).disabled=sel===null;
  $('#check').textContent=!checked[lv]?'檢查答案':pics[lv].some(o=>!o.checked)?'再檢查一次':'清除 ✓✗';
- $('#hw').hidden=!ready();
  paintText();paintResult();
+ $('#hw').hidden=!ready();
 }
 // 只有「檢查過」的圖案才算數，新放的要再按一次檢查
 const has=ids=>pics[lv].some(o=>o.checked&&ids.includes(o.id));
@@ -272,32 +272,30 @@ function paintText(){
 }
 function paintResult(){
  const box=$('#result');box.hidden=!checked[lv];
- if(!checked[lv]){reminded[lv]=false;return}
+ if(!checked[lv])return;
  const L=LEVELS[lv],pic=pics[lv];
  const got=L.need.filter(([,a])=>has(a)).length;
  const bad=pic.filter((o,i)=>o.checked&&!status(o,i)).length,fresh=pic.filter(o=>!o.checked).length;
  const miss=[...new Set(L.need.filter(([,a])=>!has(a)).map(([n])=>L.text[n]))];
  const win=got==L.need.length&&!bad&&!fresh;
  const last=lv==LEVELS.length-1;
- box.innerHTML=win?`<p><b>🎉 ${L.end}</b></p>`+(saved[lv]?'<p>✓ 圖片已存好。</p>'
-   :`<p><b>📷 ${last?'三關全部完成！請記得按「存成圖片」。':'請先按「存成圖片」，才能進行下一關。'}</b></p>`)
-  :`<p><b>課文景物完成 ${got}／${L.need.length}，放錯的圖案 ${bad} 個。</b></p>`
+ if(win){
+  snap[lv]=pics[lv].map(({id,x,y,s})=>({id,x,y,s})); // 作業圖用全部正確的版本
+  if(!last&&lv==unlocked){unlocked++;paintNav()}
+ }
+ box.innerHTML=win?`<p><b>🎉 ${L.end}</b></p>`+(last?'<p><b>📒 最後一步：按「合成作業圖」交作業。</b></p>':'')
+ :`<p><b>課文景物完成 ${got}／${L.need.length}，放錯的圖案 ${bad} 個。</b></p>`
    +(miss.length?`<p>還沒畫到：${miss.map(t=>`「${t}」`).join('')}</p>`:'')
    +(bad?'<p>點畫面上的紅色 ✗，可以直接拿掉那個圖案。</p>':'')
    +(fresh?`<p>新放了 ${fresh} 個圖案，按「再檢查一次」。</p>`:'');
- const btn=(bad?`<button data-r="fix">移除全部放錯的（${bad}）</button>`:'')+(win&&!saved[lv]?'<button data-r="save">📷 存成圖片</button>':'')+(win&&!last&&(saved[lv]||lv<unlocked)?'<button data-r="next">前往下一關 →</button>':'')+(last&&ready()?'<button data-r="hw">📒 合成作業圖</button>':'');
+ const btn=(bad?`<button data-r="fix">移除全部放錯的（${bad}）</button>`:'')+(win&&!last?'<button data-r="next">前往下一關 →</button>':'')+(last&&ready()?'<button data-r="hw">📒 合成作業圖</button>':'');
  if(btn)box.innerHTML+=`<div class="bar">${btn}</div>`;
- if(!win)reminded[lv]=false;
- else if(!saved[lv]&&!reminded[lv]){reminded[lv]=true;remind()}
+ if(win&&last&&!reminded){reminded=true;openPop(`<h2>🎉 三關全部完成！</h2><p><b>最後一步：合成作業圖，交給老師。</b></p>
+ <div class="bar"><button class="main" data-p="hw">📒 合成作業圖</button><button data-p="close">先看看我的畫</button></div>`)}
 }
 function openPop(html,top){$('#pop div').innerHTML=html;$('#pop').hidden=false;$('#pop').classList.toggle('top',!!top)}
 function closePop(){$('#pop').hidden=true}
-function remind(){
- const last=lv==LEVELS.length-1;
- openPop(`<h2>${last?'🎉 三關全部完成！':'🎉 全部正確！'}</h2><p><b>${last?'最後一幅畫也完成了，請先存成圖片。':'進下一關之前，請先把你的畫存成圖片。'}</b></p>
- <div class="bar"><button class="main" data-p="save">📷 存成圖片</button><button data-p="close">先看看我的畫</button></div>`);
-}
-function changed(){msg.textContent='';saved[lv]=false;draw()}
+function changed(){msg.textContent='';draw()}
 function remove(i){pics[lv].splice(i,1);sel=null;changed()}
 function load(i){
  lv=i;sel=null;msg.textContent='';
@@ -336,20 +334,12 @@ function save(){
 }
 
 function preview(url){
- const win=isWin(),last=lv==LEVELS.length-1;
- openPop(`<h2>你的作品</h2><img src="${url}" alt="我拼的洞庭風景"><p>請確認圖片已存好。沒有看到下載的檔案時，<b>長按上面的圖片</b>儲存。</p>
- <div class="bar">${win?`<button class="main" data-p="done">${last?'我存好了，合成作業圖 →':'我存好了，前往下一關 →'}</button>`:''}<button data-p="close">回到畫面</button></div>`);
+ openPop(`<h2>你的作品</h2><img src="${url}" alt="我拼的洞庭風景"><p>沒有看到下載的檔案時，<b>長按上面的圖片</b>儲存。</p>
+ <div class="bar"><button data-p="close">回到畫面</button></div>`);
 }
 $('#pop').onclick=e=>{
  const p=e.target.dataset.p;
- if(p=='save')save();
- else if(p=='close')closePop();
- else if(p=='done'){
-  closePop();saved[lv]=true;
-  snap[lv]=pics[lv].map(({id,x,y,s})=>({id,x,y,s})); // 作業圖用過關當下的版本
-  if(lv<LEVELS.length-1){unlocked=Math.max(unlocked,lv+1);load(lv+1);$('#nav').scrollIntoView({behavior:'smooth'})}
-  else{draw();msg.textContent='🎉 三關全部完成，作品也存好了！';homework()}
- }
+ if(p=='close')closePop();
  else if(p=='hw')homework();
 };
 // ── 合成作業圖：三關過關的畫＋簡答，合成一張 ──
@@ -373,16 +363,16 @@ function homework(){
 }
 function picture(i,list){
  const c=document.createElementNS('http://www.w3.org/2000/svg','svg');
- c.setAttribute('viewBox','0 0 1000 600');c.setAttribute('width',1000);c.setAttribute('height',600);
+ c.setAttribute('viewBox','0 0 1000 600');c.setAttribute('width',1600);c.setAttribute('height',960);
  c.innerHTML=backdrop(i)+list.map(o=>`<g transform="${tf(o)}">${ART[o.id]}</g>`).join('');
  return new Promise((ok,no)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=no;
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c))});
 }
 async function makeSheet(){
  const imgs=await Promise.all(snap.map((list,i)=>picture(i,list)));
- const v=document.createElement('canvas');v.width=1640;v.height=1196;
+ const v=document.createElement('canvas');v.width=3280;v.height=2392; // 兩倍解析度，放大不模糊
  const g=v.getContext('2d'),font=(n,b)=>g.font=`${b?'bold ':''}${n}px "Noto Serif TC","PMingLiU",serif`;
- g.fillStyle='#f4ecdc';g.fillRect(0,0,v.width,v.height);
+ g.scale(2,2);g.fillStyle='#f4ecdc';g.fillRect(0,0,1640,1196);
  g.textBaseline='middle';g.fillStyle='#2e2a24';font(52,true);g.fillText('岳陽樓記',20,56);
  g.textAlign='right';font(40,true);g.fillText(`班級 ${info.cls}　座號 ${info.no.padStart(2,'0')}　${info.name}`,1620,58,1300);g.textAlign='left';
  const cells=[[14,110],[826,110],[14,652],[826,652]];
@@ -404,7 +394,7 @@ async function makeSheet(){
 $('#nav').onclick=e=>{
  const n=e.target.dataset.l;
  if(n==null)return;
- if(+n>unlocked){msg.textContent=`要照課文順序喔！先完成「${LEVELS[unlocked].name}」，全部正確並存成圖片，才能進下一關。`;return}
+ if(+n>unlocked){msg.textContent=`要照課文順序喔！先完成「${LEVELS[unlocked].name}」，全部正確才能進下一關。`;return}
  load(+n);
 };
 $('#cats').onclick=e=>{if(e.target.dataset.c!=null)showCat(+e.target.dataset.c)};
@@ -423,8 +413,7 @@ $('#tools').onclick=e=>{
 addEventListener('keydown',e=>{if($('#pop').hidden&&(e.key=='Delete'||e.key=='Backspace')&&sel!==null)remove(sel)});
 $('#result').onclick=e=>{
  const r=e.target.dataset.r;
- if(r=='save')save();
- else if(r=='hw')homework();
+ if(r=='hw')homework();
  else if(r=='fix'){pics[lv]=pics[lv].filter((o,i)=>!o.checked||status(o,i));sel=null;changed()}
  else if(r=='next'){load(lv+1);$('#nav').scrollIntoView({behavior:'smooth'})}
 };
