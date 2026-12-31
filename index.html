@@ -23,7 +23,8 @@ button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 #stage{width:min(100%,95vh);min-width:min(100%,520px);height:auto;display:block;margin:auto;border-radius:14px;box-shadow:0 3px 10px #0002}
 #stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .obj{cursor:grab}
-.mark.bad{cursor:pointer}
+.mark.bad,.mark.place{cursor:pointer}
+#result ul{margin:2px 0 6px;padding-left:1.3em}
 #result{background:#fffaf0;border:2px solid #b5472f;border-radius:12px;padding:8px 14px;margin:6px 0}
 #result[hidden]{display:none}
 #result p{margin:0 0 4px}
@@ -80,7 +81,7 @@ button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 <main>
 <header>
 <h1>岳陽樓記：拼出你心中的洞庭風景</h1>
-<p style="margin:0">讀課文，挑出符合的圖案，<b>自由擺在任何位置</b>（拖過去，或點圖案再點畫面）。排好後按「檢查答案」。</p>
+<p style="margin:0">讀課文，挑出符合的圖案，<b>照課文的描述擺到合理的位置</b>（拖過去，或點圖案再點畫面）。排好後按「檢查答案」。</p>
 <nav class="bar" id="nav"></nav>
 </header>
 <div class="wrap">
@@ -140,7 +141,7 @@ const ART={
  moon:C(0,0,50,'#fff7c9','none')+C(0,0,40,'#fff1a8','#c9a227',3)+C(-14,-12,9,'#f0dc85','none')+C(14,10,12,'#f0dc85','none')+C(-10,20,5,'#f0dc85','none'),
  crescent:P('M8 -46C-60 -40 -60 46 12 48C40 48 52 32 56 22C10 42 -22 -8 8 -46Z','#fff1a8','#c9a227',3)+spark(34,-22,12),
  star:star(-28,-14,24)+star(24,-24,16)+star(16,22,21),
- cloud:P('M-52 24Q-76 20 -68 -2Q-60 -18 -44 -12Q-40 -42 -10 -36Q6 -56 30 -40Q50 -34 46 -16Q72 -20 70 4Q70 26 46 24Z','#5f6675','#2f3440',3)+P('M-34 -12Q-28 -28 -12 -26M10 -36Q22 -40 32 -30','none','#9aa1b0',5),
+ cloud:'<g opacity=".8">'+P('M-52 24Q-76 20 -68 -2Q-60 -18 -44 -12Q-40 -42 -10 -36Q6 -56 30 -40Q50 -34 46 -16Q72 -20 70 4Q70 26 46 24Z','#5f6675','#2f3440',3)+P('M-34 -12Q-28 -28 -12 -26M10 -36Q22 -40 32 -30','none','#9aa1b0',5)+'</g>',
  rain:rep([[-52,-32],[-18,-40],[18,-30],[50,-38],[-38,-4],[0,-10],[36,-2],[62,-10],[-54,24],[-16,22],[20,28],[52,22]],drop),
  snow:flake(-40,-22,16)+flake(8,-32,12)+flake(42,-4,18)+flake(-10,10,20)+flake(-48,32,11)+flake(26,36,13),
  wind:rep([['M-62 -20H18C52 -20 50 -54 22 -44'],['M-52 4H42C74 4 70 46 40 30'],['M-62 28H-2']],d=>P(d,'none','#4d6b80',11)+P(d,'none','#e8f4fb',5))+P('M-30 -44q14 -10 20 4q-14 8 -20 -4Z','#8fb04e')+P('M4 46q10 -14 22 -4q-8 12 -22 4Z','#b98b3d'),
@@ -194,9 +195,8 @@ const PEOPLE=['exileHappy','poetHappy'];
 const LEVELS=[
 {name:'一、雨景（若夫）',sky:['#aab7c4','#d7dde2'],lake:['#6a8b9c','#41606f'], land:['#6f8062','#a9987a','#54503f'],
  text:['若夫','淫雨霏霏','，連月不開，','陰風怒號','，','濁浪排空','；','日星隱耀','，','山岳潛形','；商旅不行，','檣傾楫摧','；薄暮冥冥，','虎嘯','','猿啼','。','登斯樓也','，則有','去國懷鄉，憂讒畏譏，滿目蕭然，感極而悲','者矣。'],
- need:[[1,['rain']],[3,['wind']],[5,['wave']],[7,['cloud']],[9,['fog']],[11,['wreck']],[13,['tiger']],[15,['ape']],[17,['tower']],[19,['exileSad']],[19,['poetSad']]],
+ need:[[1,['rain']],[3,['wind']],[5,['wave']],[7,['cloud']],[7,['sun']],[7,['star']],[9,['fog']],[9,['mountain']],[11,['wreck']],[13,['tiger']],[15,['ape']],[17,['tower']],[19,['exileSad']],[19,['poetSad']]],
  ok:[],
- hide:{sun:'cloud',star:'cloud',mountain:'fog'},
  end:'全部正確！你拼出了「若夫」的雨景。'},
 {name:'二、晴景（至若）',sky:['#7cc4f2','#e6f6ff'],lake:['#5cc0d8','#2f8fb0'], land:['#86b860','#e6cd8e','#8d7440'],
  text:['至若','春和景明','，','波瀾不驚','，上下天光，一碧萬頃；','沙鷗翔集','，','錦鱗游泳','，','岸芷汀蘭','，郁郁青青。'],
@@ -212,7 +212,7 @@ const $=s=>document.querySelector(s);
 const stage=$('#stage'),tray=$('#tray'),msg=$('#msg'),ghost=$('#ghost');
 const pics=[[],[],[]];  // 每關各自保留學生的作品
 let lv=0,cat=0,tool=null,sel=null,drag=null;
-const checked=[false,false,false]; // 各關是否檢查過
+const checked=[false,false,false],dirty=[false,false,false],report=[null,null,null]; // 檢查狀態、檢查後是否改過、檢查結果
 let unlocked=0; // 依課文順序：全部正確才開放下一關
 let reminded=false; // 第三關完成的提示只跳一次
 function paintNav(){
@@ -237,68 +237,114 @@ const backdrop=i=>{const L=LEVELS[i];return `<defs><linearGradient id="sky" x1="
  <rect width="1000" height="600" fill="url(#sky)"/><rect y="335" width="1000" height="265" fill="url(#lake)"/>${ripples()}<path d="M0 335H1000" stroke="#fff" stroke-width="4" opacity=".85"/>${land(L.land)}`};
 function scene(){stage.innerHTML=backdrop(lv)+'<g id="layer"></g><g id="marks" class="ui"></g>'}
 const tf=o=>`translate(${o.x} ${o.y}) scale(${o.s})`;
-function status(o,i){
- const L=LEVELS[lv];
- if(L.need.some(([,a])=>a.includes(o.id))||L.ok.includes(o.id))return true;
- // 被蓋住（畫在上面的雲或霧）就算「看不見」
- const cover=L.hide&&L.hide[o.id];
- return !!cover&&pics[lv].slice(i+1).some(c=>c.id==cover&&Math.abs(c.x-o.x)<65*c.s&&Math.abs(c.y-o.y)<50*c.s);
+// ── 位置規則：圖案要放在課文描述的地方 ──
+const RIGHT=[[640,600],[680,530],[735,468],[800,432],[880,405],[1000,388]],LEFT=[[0,462],[80,455],[160,488],[250,535],[370,566],[420,600]];
+function edge(pts,x){
+ for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[c,d]=pts[i];if(x>=a&&x<=c)return b+(d-b)*(x-a)/(c-a)}
+ return Infinity;
 }
+const onRight=(x,y,t=0)=>y>=edge(RIGHT,x)-t;                                        // 右側陸地
+const onBar=(x,y,t=0)=>((x-520)/(130+t))**2+((y-495)/(28+t))**2<=1;                 // 沙洲
+const onLand=(x,y,t=0)=>onRight(x,y,t)||y>=edge(LEFT,x)-t||onBar(x,y,t);
+const inWater=(o,top=360)=>o.y>=top&&!onLand(o.x,o.y);
+const near=(a,b,rx,ry)=>Math.abs(a.x-b.x)<rx&&Math.abs(a.y-b.y)<ry;
+// 回傳空字串＝位置正確；否則回傳給學生的提示
+function place(o,list,i){
+ const all=id=>list.filter(x=>x.id==id),rain=i==0,no=(ok,why)=>ok?'':why;
+ const sky=o.y<=290;
+ switch(o.id){
+  case 'sun':case 'star':{const n=INFO[o.id].name;
+   if(!sky)return `${n}要放在天空。`;
+   return no(!rain||all('cloud').some(c=>near(o,c,65*c.s,48*c.s)),`「日星隱耀」：${n}要被烏雲遮住。`)}
+  case 'moon':return no(sky,'「皓月千里」：月亮要在天空。');
+  case 'cloud':return no(sky,'烏雲要放在天空。');
+  case 'rain':return no(o.y<=340,'「淫雨霏霏」：雨要從天空落下。');
+  case 'wind':return no(o.y<=430,'「陰風怒號」：風要吹在天空或湖面上方。');
+  case 'mountain':{const base=o.y+42*o.s;
+   if(base<300||base>470)return '遠山要放在湖的遠方（水平線附近）。';
+   return no(!rain||all('fog').some(f=>near(o,f,90*f.s,60*f.s)),'「山岳潛形」：遠山要被濃霧蓋住。')}
+  case 'fog':return no(all('mountain').some(m=>near(o,m,90*o.s,60*o.s)),'「山岳潛形」：濃霧要蓋在遠山上。');
+  case 'wave':return no(inWater(o,350),'「濁浪排空」：浪要在湖水裡。');
+  case 'calm':return no(inWater(o),'「波瀾不驚」：平靜的水波要在湖面上。');
+  case 'gold':return no(inWater(o),'「浮光躍金」：波光要在湖面上。');
+  case 'jade':
+   if(!inWater(o))return '「靜影沉璧」：月影要在湖水裡。';
+   return no(!all('moon').length||all('moon').some(m=>Math.abs(m.x-o.x)<=220),'「靜影沉璧」：月影要在月亮下方附近。');
+  case 'wreck':return no(o.y>=320&&o.y+25*o.s>=350&&!onLand(o.x,o.y+15*o.s),'「檣傾楫摧」：破船要在湖面上。');
+  case 'song':return no(o.y>=320&&o.y+25*o.s>=350&&!onLand(o.x,o.y+15*o.s),'「漁歌互答」：漁船要在湖面上。');
+  case 'fish':return no(inWater(o),'「錦鱗游泳」：魚要在水裡。');
+  case 'gulls':return no(o.y<=420||onBar(o.x,o.y+20*o.s,40),'「沙鷗翔集」：沙鷗要在空中飛，或聚在沙洲上。');
+  case 'flower':return no(onLand(o.x,o.y+44*o.s,30),'「岸芷汀蘭」：花草要長在岸邊或沙洲上。');
+  case 'tiger':case 'ape':return no(all('mountain').some(m=>near(o,m,90*m.s,70*m.s)),'「虎嘯猿啼」：老虎、猿猴要在山裡。');
+  case 'tower':return no(o.x>=730&&onRight(o.x,o.y+54*o.s,30),'岳陽樓要蓋在右邊的陸地上。');
+  case 'exileSad':case 'exileHappy':case 'poetSad':case 'poetHappy':{
+   const t=all('tower');
+   const onTower=t.some(w=>!place(w,list,i)&&near(o,w,60*w.s,60*w.s));
+   const beside=onRight(o.x,o.y+50*o.s,30)&&(!t.length||t.some(w=>Math.abs(w.x-o.x)<=240));
+   return no(onTower||beside,'「登斯樓也」：遷客、騷人要在岳陽樓上或樓旁的陸地上。')}
+ }
+ return '';
+}
+function judge(list,i){
+ const L=LEVELS[i];
+ const res=list.map(o=>{
+  if(!L.ok.includes(o.id)&&!L.need.some(([,a])=>a.includes(o.id)))return{type:'wrong'};
+  const why=place(o,list,i);return why?{type:'place',why}:{type:'ok'};
+ });
+ const done=L.need.map(([,a])=>list.some((o,k)=>res[k].type=='ok'&&a.includes(o.id)));
+ const bad=res.filter(r=>r.type=='wrong').length,moved=res.filter(r=>r.type=='place').length;
+ return{res,done,bad,moved,tips:[...new Set(res.filter(r=>r.why).map(r=>r.why))],win:done.every(Boolean)&&!bad&&!moved};
+}
+// 圖案的前後層次固定：天象在最後面，再來是山、雲霧、水面、樓、其他、人物
+const RANK={sun:0,moon:0,crescent:0,star:0,rainbow:0,bolt:0,mountain:1,cloud:2,fog:2,rain:2,snow:2,wave:3,calm:3,gold:3,jade:3,
+ tower:4,pagoda:4,pavilion:4,exileSad:6,exileHappy:6,poetSad:6,poetHappy:6,farmer:6};
+const rank=o=>RANK[o.id]??5;
 function draw(){
- const layer=$('#layer'),marks=$('#marks');
+ const layer=$('#layer'),marks=$('#marks'),cur=sel===null?null:pics[lv][sel];
+ pics[lv].sort((a,b)=>rank(a)-rank(b));
+ if(cur)sel=pics[lv].indexOf(cur);
  layer.innerHTML=pics[lv].map((o,i)=>`<g class="obj" data-i="${i}" transform="${tf(o)}"><g class="${anim[o.id]||''}">${ART[o.id]}</g></g>`).join('');
  let badges='';
  [...layer.children].forEach((g,i)=>{
   const b=g.getBBox(),o=pics[lv][i];
   g.insertAdjacentHTML('afterbegin',`<rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" fill="transparent"/>`);
   if(i===sel)g.insertAdjacentHTML('beforeend',`<rect class="ui" x="${b.x-4}" y="${b.y-4}" width="${b.width+8}" height="${b.height+8}" rx="8" fill="none" stroke="#ff7a00" stroke-width="${4/o.s}" stroke-dasharray="${10/o.s}"/>`);
-  if(!o.checked)return;
-  const good=status(o,i),x=Math.max(22,Math.min(978,o.x+(b.x+b.width)*o.s)),y=Math.max(22,Math.min(578,o.y+b.y*o.s));
-  badges+=`<g class="mark ${good?'good':'bad'}" data-i="${i}" transform="translate(${x} ${y})">${good?'':'<circle r="32" fill="transparent"/>'}<circle r="${good?15:22}" fill="${good?'#2e8b3d':'#d32f2f'}" stroke="#fff" stroke-width="3"/><text y="${good?7:10}" text-anchor="middle" font-size="${good?20:28}" font-weight="bold" fill="#fff">${good?'✓':'✗'}</text></g>`;
+  if(!o.res)return;
+  const t=o.res.type,good=t=='ok',[color,sign]={ok:['#2e8b3d','✓'],wrong:['#d32f2f','✗'],place:['#ef7d00','!']}[t];
+  const x=Math.max(22,Math.min(978,o.x+(b.x+b.width)*o.s)),y=Math.max(22,Math.min(578,o.y+b.y*o.s));
+  badges+=`<g class="mark ${{ok:'good',wrong:'bad',place:'place'}[t]}" data-i="${i}" transform="translate(${x} ${y})">${good?'':'<circle r="32" fill="transparent"/>'}<circle r="${good?15:22}" fill="${color}" stroke="#fff" stroke-width="3"/><text y="${good?7:10}" text-anchor="middle" font-size="${good?20:28}" font-weight="bold" fill="#fff">${sign}</text></g>`;
  });
  marks.innerHTML=badges;marks.style.display='';
  for(const t of ['big','small','del'])$(`[data-t=${t}]`).disabled=sel===null;
- $('#check').textContent=!checked[lv]?'檢查答案':pics[lv].some(o=>!o.checked)?'再檢查一次':'清除 ✓✗';
+ $('#check').textContent=!checked[lv]?'檢查答案':dirty[lv]?'再檢查一次':'清除 ✓✗';
  paintText();paintResult();
  $('#hw').hidden=!ready();
 }
-// 只有「檢查過」的圖案才算數，新放的要再按一次檢查
-const has=ids=>pics[lv].some(o=>o.checked&&ids.includes(o.id));
-function isWin(){
- return checked[lv]&&LEVELS[lv].need.every(([,a])=>has(a))&&pics[lv].every((o,i)=>o.checked&&status(o,i));
-}
 function paintText(){
  const L=LEVELS[lv];
- $('#text').innerHTML=L.text.map((t,n)=>{const q=L.need.filter(x=>x[0]==n);
-  const c=!q.length?'plain':checked[lv]?(q.every(([,a])=>has(a))?'on':'miss'):'';
+ $('#text').innerHTML=L.text.map((t,n)=>{const q=L.need.map((x,k)=>x[0]==n?k:-1).filter(k=>k>=0);
+  const c=!q.length?'plain':checked[lv]?(q.every(k=>report[lv].done[k])?'on':'miss'):'';
   return `<span id="t${n}" class="${c}">${t}</span>`}).join('');
 }
 function paintResult(){
  const box=$('#result');box.hidden=!checked[lv];
  if(!checked[lv])return;
- const L=LEVELS[lv],pic=pics[lv];
- const got=L.need.filter(([,a])=>has(a)).length;
- const bad=pic.filter((o,i)=>o.checked&&!status(o,i)).length,fresh=pic.filter(o=>!o.checked).length;
- const miss=[...new Set(L.need.filter(([,a])=>!has(a)).map(([n])=>L.text[n]))];
- const win=got==L.need.length&&!bad&&!fresh;
- const last=lv==LEVELS.length-1;
- if(win){
-  snap[lv]=pics[lv].map(({id,x,y,s})=>({id,x,y,s})); // 作業圖用全部正確的版本
-  if(!last&&lv==unlocked){unlocked++;paintNav()}
- }
- box.innerHTML=win?`<p><b>🎉 ${L.end}</b></p>`+(last?'<p><b>📒 最後一步：按「合成作業圖」交作業。</b></p>':'')
- :`<p><b>課文景物完成 ${got}／${L.need.length}，放錯的圖案 ${bad} 個。</b></p>`
-   +(miss.length?`<p>還沒畫到：${miss.map(t=>`「${t}」`).join('')}</p>`:'')
-   +(bad?'<p>點畫面上的紅色 ✗，可以直接拿掉那個圖案。</p>':'')
-   +(fresh?`<p>新放了 ${fresh} 個圖案，按「再檢查一次」。</p>`:'');
- const btn=(bad?`<button data-r="fix">移除全部放錯的（${bad}）</button>`:'')+(win&&!last?'<button data-r="next">前往下一關 →</button>':'')+(last&&ready()?'<button data-r="hw">📒 合成作業圖</button>':'');
+ const L=LEVELS[lv],r=report[lv],last=lv==LEVELS.length-1;
+ const miss=[...new Set(L.need.filter((q,k)=>!r.done[k]).map(([n])=>L.text[n]))];
+ const bad=pics[lv].filter(o=>o.res&&o.res.type=='wrong').length;
+ box.innerHTML=(dirty[lv]?'<p><b>畫面改過了，按「再檢查一次」。</b></p>':'')
+  +(r.win?`<p><b>🎉 ${L.end}</b></p>`+(last?'<p><b>📒 最後一步：按「合成作業圖」交作業。</b></p>':'')
+  :`<p><b>課文景物完成 ${r.done.filter(Boolean).length}／${L.need.length}；放錯圖案 ${r.bad} 個，位置不對 ${r.moved} 個。</b></p>`
+   +(miss.length?`<p>還沒完成：${miss.map(t=>`「${t}」`).join('')}</p>`:'')
+   +(r.tips.length?`<ul>${r.tips.map(t=>`<li>${t}</li>`).join('')}</ul>`:'')
+   +(r.bad?'<p>紅色 ✗：不屬於這段，點一下就拿掉。</p>':'')
+   +(r.moved?'<p>橘色 ！：圖案對了、位置不對，把它拖到正確的地方。</p>':''));
+ const btn=(bad?`<button data-r="fix">移除全部放錯的（${bad}）</button>`:'')+(r.win&&!last?'<button data-r="next">前往下一關 →</button>':'')+(last&&ready()?'<button data-r="hw">📒 合成作業圖</button>':'');
  if(btn)box.innerHTML+=`<div class="bar">${btn}</div>`;
- if(win&&last&&!reminded){reminded=true;openPop(`<h2>🎉 三關全部完成！</h2><p><b>最後一步：合成作業圖，交給老師。</b></p>
- <div class="bar"><button class="main" data-p="hw">📒 合成作業圖</button><button data-p="close">先看看我的畫</button></div>`)}
 }
 function openPop(html,top){$('#pop div').innerHTML=html;$('#pop').hidden=false;$('#pop').classList.toggle('top',!!top)}
 function closePop(){$('#pop').hidden=true}
-function changed(){msg.textContent='';draw()}
+function changed(){dirty[lv]=true;msg.textContent='';draw()}
 function remove(i){pics[lv].splice(i,1);sel=null;changed()}
 function load(i){
  lv=i;sel=null;msg.textContent='';
@@ -319,12 +365,24 @@ const over=e=>{const r=stage.getBoundingClientRect();return e.clientX>=r.left&&e
 function add(id,p){
  pics[lv].push({id,...p,s:INFO[id].s});sel=pics[lv].length-1;pick(null);changed();
 }
+function clearMarks(){checked[lv]=false;pics[lv].forEach(o=>delete o.res)}
 function check(){
- // 標記顯示中、又沒有新圖案時，再按一次就清除
- if(checked[lv]&&pics[lv].every(o=>o.checked)){checked[lv]=false;pics[lv].forEach(o=>delete o.checked);msg.textContent='';draw();return}
+ // 標記顯示中、畫面又沒改過時，再按一次就清除
+ if(checked[lv]&&!dirty[lv]){clearMarks();msg.textContent='';draw();return}
  if(!pics[lv].length){msg.textContent='畫面還是空的，先放幾個圖案吧！';return}
- pick(null);sel=null;checked[lv]=true;pics[lv].forEach(o=>o.checked=true);msg.textContent='';draw();
+ pick(null);sel=null;draw(); // 先排好前後層次再判定
+ const r=report[lv]=judge(pics[lv],lv);
+ pics[lv].forEach((o,k)=>o.res=r.res[k]);
+ checked[lv]=true;dirty[lv]=false;msg.textContent='';
+ const last=lv==LEVELS.length-1;
+ if(r.win){
+  snap[lv]=pics[lv].map(({id,x,y,s})=>({id,x,y,s})); // 作業圖用全部正確的版本
+  if(!last&&lv==unlocked){unlocked++;paintNav()}
+ }
+ draw();
  $('#result').scrollIntoView({block:'nearest',behavior:'smooth'});
+ if(r.win&&last&&!reminded){reminded=true;openPop(`<h2>🎉 三關全部完成！</h2><p><b>最後一步：合成作業圖，交給老師。</b></p>
+ <div class="bar"><button class="main" data-p="hw">📒 合成作業圖</button><button data-p="close">先看看我的畫</button></div>`)}
 }
 function save(){
  const c=stage.cloneNode(true);c.querySelectorAll('.ui').forEach(x=>x.remove());
@@ -409,7 +467,7 @@ $('#tools').onclick=e=>{
  else if(t=='clear'){if(pics[lv].length&&confirm('要清空這一關的畫面嗎？')){pics[lv]=[];checked[lv]=false;sel=null;changed()}}
  else if(o){
   if(t=='del')return remove(sel);
-  o.s=+Math.max(.4,Math.min(5,o.s*(t=='big'?1.2:1/1.2))).toFixed(2);
+  o.s=+Math.max(.4,Math.min(5,o.s*(t=='big'?1.2:1/1.2))).toFixed(2);delete o.res;
   changed();
  }
 };
@@ -417,7 +475,7 @@ addEventListener('keydown',e=>{if($('#pop').hidden&&(e.key=='Delete'||e.key=='Ba
 $('#result').onclick=e=>{
  const r=e.target.dataset.r;
  if(r=='hw')homework();
- else if(r=='fix'){pics[lv]=pics[lv].filter((o,i)=>!o.checked||status(o,i));sel=null;changed()}
+ else if(r=='fix'){pics[lv]=pics[lv].filter(o=>!o.res||o.res.type!='wrong');sel=null;changed()}
  else if(r=='next'){load(lv+1);$('#nav').scrollIntoView({behavior:'smooth'})}
 };
 // 從圖案區拿
@@ -425,11 +483,13 @@ tray.onpointerdown=e=>{const b=e.target.closest('.item');if(b)drag={kind:'new',i
 tray.onclick=e=>{const b=e.target.closest('.item');if(b){pick(b.dataset.id);msg.textContent='點一下畫面上你想放的位置。'}};
 // 畫面上：有選圖案就放下；沒有就選取、拖移已放的圖案
 stage.onclick=e=>{
- const x=e.target.closest('.mark.bad');
- if(x)remove(+x.dataset.i);else if(tool)add(tool,point(e));
+ const x=e.target.closest('.mark.bad'),w=e.target.closest('.mark.place');
+ if(x)remove(+x.dataset.i);
+ else if(w){pick(null);sel=+w.dataset.i;msg.textContent=pics[lv][sel].res.why;draw()}
+ else if(tool)add(tool,point(e));
 };
 stage.onpointerdown=e=>{
- if(tool||e.target.closest('.mark.bad'))return;
+ if(tool||e.target.closest('.mark.bad,.mark.place'))return;
  const g=e.target.closest('.obj');
  if(!g){if(sel!==null){sel=null;draw()}return}
  sel=+g.dataset.i;
@@ -445,7 +505,7 @@ addEventListener('pointermove',e=>{
   drag.moved=true;
   if(drag.kind=='new'){ghost.innerHTML=ART[drag.id];ghost.style.display='block'}
   else{ // 拖動的圖案移到最上層
-   pics[lv].splice(pics[lv].indexOf(drag.o),1);pics[lv].push(drag.o);sel=pics[lv].length-1;changed();$('#marks').style.display='none';
+   pics[lv].splice(pics[lv].indexOf(drag.o),1);pics[lv].push(drag.o);sel=pics[lv].length-1;delete drag.o.res;changed();$('#marks').style.display='none';
   }
  }
  if(drag.kind=='new')Object.assign(ghost.style,{left:e.clientX+'px',top:e.clientY+'px'});
