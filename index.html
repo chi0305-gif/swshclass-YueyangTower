@@ -244,7 +244,8 @@ function edge(pts,x){
 }
 const onRight=(x,y,t=0)=>y>=edge(RIGHT,x)-t;                                        // 右側陸地
 const onBar=(x,y,t=0)=>((x-520)/(130+t))**2+((y-495)/(28+t))**2<=1;                 // 沙洲
-const onLand=(x,y,t=0)=>onRight(x,y,t)||y>=edge(LEFT,x)-t||onBar(x,y,t);
+const onShore=(x,y,t=0)=>onRight(x,y,t)||y>=edge(LEFT,x)-t;                            // 兩側岸上（不含沙洲）
+const onLand=(x,y,t=0)=>onShore(x,y,t)||onBar(x,y,t);
 const inWater=(o,top=360)=>o.y>=top&&!onLand(o.x,o.y);
 const near=(a,b,rx,ry)=>Math.abs(a.x-b.x)<rx&&Math.abs(a.y-b.y)<ry;
 // 回傳位置是否正確（不給學生提示，讓他自己依課文判斷）
@@ -265,12 +266,12 @@ function place(o,list,i){
   case 'gulls':return o.y<=420||onBar(o.x,o.y+20*o.s,40);
   case 'flower':return onLand(o.x,o.y+44*o.s,30);
   case 'tiger':case 'ape':return all('mountain').some(m=>near(o,m,90*m.s,70*m.s));
-  case 'tower':return onLand(o.x,o.y+54*o.s,30); // 在陸地上就好
+  case 'tower':return onShore(o.x,o.y+54*o.s,20); // 兩側岸上都可以，沙洲不行
   case 'exileSad':case 'exileHappy':case 'poetSad':case 'poetHappy':{
-   // 樓上：疊在岳陽樓上；樓下：站在樓下方附近的陸地上
+   // 樓上：疊在岳陽樓上；樓下：站在樓下方附近的岸上
    const t=all('tower');
    if(t.some(w=>place(w,list,i)&&near(o,w,70*w.s,60*w.s)))return true;
-   return onLand(o.x,o.y+50*o.s,30)&&(!t.length||t.some(w=>Math.abs(o.x-w.x)<=130*w.s&&o.y>=w.y&&o.y-w.y<=54*w.s+100))}
+   return onShore(o.x,o.y+50*o.s,30)&&(!t.length||t.some(w=>Math.abs(o.x-w.x)<=130*w.s&&o.y>=w.y&&o.y-w.y<=54*w.s+100))}
  }
  return true;
 }
