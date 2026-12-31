@@ -24,7 +24,6 @@ button[aria-pressed=true]{background:#8a6d3b;color:#fff}
 #stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .obj{cursor:grab}
 .mark.bad,.mark.place{cursor:pointer}
-#result ul{margin:2px 0 6px;padding-left:1.3em}
 #result{background:#fffaf0;border:2px solid #b5472f;border-radius:12px;padding:8px 14px;margin:6px 0}
 #result[hidden]{display:none}
 #result p{margin:0 0 4px}
@@ -248,52 +247,42 @@ const onBar=(x,y,t=0)=>((x-520)/(130+t))**2+((y-495)/(28+t))**2<=1;             
 const onLand=(x,y,t=0)=>onRight(x,y,t)||y>=edge(LEFT,x)-t||onBar(x,y,t);
 const inWater=(o,top=360)=>o.y>=top&&!onLand(o.x,o.y);
 const near=(a,b,rx,ry)=>Math.abs(a.x-b.x)<rx&&Math.abs(a.y-b.y)<ry;
-// 回傳空字串＝位置正確；否則回傳給學生的提示
+// 回傳位置是否正確（不給學生提示，讓他自己依課文判斷）
 function place(o,list,i){
- const all=id=>list.filter(x=>x.id==id),rain=i==0,no=(ok,why)=>ok?'':why;
- const sky=o.y<=290;
+ const all=id=>list.filter(x=>x.id==id),rain=i==0,sky=o.y<=290;
  switch(o.id){
-  case 'sun':case 'star':{const n=INFO[o.id].name;
-   if(!sky)return `${n}要放在天空。`;
-   return no(!rain||all('cloud').some(c=>near(o,c,65*c.s,48*c.s)),`「日星隱耀」：${n}要被烏雲遮住。`)}
-  case 'moon':return no(sky,'「皓月千里」：月亮要在天空。');
-  case 'cloud':return no(sky,'烏雲要放在天空。');
-  case 'rain':return no(o.y<=340,'「淫雨霏霏」：雨要從天空落下。');
-  case 'wind':return no(o.y<=430,'「陰風怒號」：風要吹在天空或湖面上方。');
+  case 'sun':case 'star':return sky&&(!rain||all('cloud').some(c=>near(o,c,65*c.s,48*c.s))); // 日星隱耀
+  case 'moon':case 'cloud':return sky;
+  case 'rain':return o.y<=340;
+  case 'wind':return o.y<=430;
   case 'mountain':{const base=o.y+42*o.s;
-   if(base<300||base>470)return '遠山要放在湖的遠方（水平線附近）。';
-   return no(!rain||all('fog').some(f=>near(o,f,90*f.s,60*f.s)),'「山岳潛形」：遠山要被濃霧蓋住。')}
-  case 'fog':return no(all('mountain').some(m=>near(o,m,90*o.s,60*o.s)),'「山岳潛形」：濃霧要蓋在遠山上。');
-  case 'wave':return no(inWater(o,350),'「濁浪排空」：浪要在湖水裡。');
-  case 'calm':return no(inWater(o),'「波瀾不驚」：平靜的水波要在湖面上。');
-  case 'gold':return no(inWater(o),'「浮光躍金」：波光要在湖面上。');
-  case 'jade':
-   if(!inWater(o))return '「靜影沉璧」：月影要在湖水裡。';
-   return no(!all('moon').length||all('moon').some(m=>Math.abs(m.x-o.x)<=220),'「靜影沉璧」：月影要在月亮下方附近。');
-  case 'wreck':return no(o.y>=320&&o.y+25*o.s>=350&&!onLand(o.x,o.y+15*o.s),'「檣傾楫摧」：破船要在湖面上。');
-  case 'song':return no(o.y>=320&&o.y+25*o.s>=350&&!onLand(o.x,o.y+15*o.s),'「漁歌互答」：漁船要在湖面上。');
-  case 'fish':return no(inWater(o),'「錦鱗游泳」：魚要在水裡。');
-  case 'gulls':return no(o.y<=420||onBar(o.x,o.y+20*o.s,40),'「沙鷗翔集」：沙鷗要在空中飛，或聚在沙洲上。');
-  case 'flower':return no(onLand(o.x,o.y+44*o.s,30),'「岸芷汀蘭」：花草要長在岸邊或沙洲上。');
-  case 'tiger':case 'ape':return no(all('mountain').some(m=>near(o,m,90*m.s,70*m.s)),'「虎嘯猿啼」：老虎、猿猴要在山裡。');
-  case 'tower':return no(o.x>=730&&onRight(o.x,o.y+54*o.s,30),'岳陽樓要蓋在右邊的陸地上。');
+   return base>=300&&base<=470&&(!rain||all('fog').some(f=>near(o,f,90*f.s,60*f.s)))} // 山岳潛形
+  case 'fog':return all('mountain').some(m=>near(o,m,90*o.s,60*o.s));
+  case 'wave':return inWater(o,350);
+  case 'calm':case 'gold':case 'fish':return inWater(o);
+  case 'jade':return inWater(o)&&(!all('moon').length||all('moon').some(m=>Math.abs(m.x-o.x)<=220));
+  case 'wreck':case 'song':return o.y>=320&&o.y+25*o.s>=350&&!onLand(o.x,o.y+15*o.s);
+  case 'gulls':return o.y<=420||onBar(o.x,o.y+20*o.s,40);
+  case 'flower':return onLand(o.x,o.y+44*o.s,30);
+  case 'tiger':case 'ape':return all('mountain').some(m=>near(o,m,90*m.s,70*m.s));
+  case 'tower':return onLand(o.x,o.y+54*o.s,30); // 在陸地上就好
   case 'exileSad':case 'exileHappy':case 'poetSad':case 'poetHappy':{
+   // 樓上：疊在岳陽樓上；樓下：站在樓下方附近的陸地上
    const t=all('tower');
-   const onTower=t.some(w=>!place(w,list,i)&&near(o,w,60*w.s,60*w.s));
-   const beside=onRight(o.x,o.y+50*o.s,30)&&(!t.length||t.some(w=>Math.abs(w.x-o.x)<=240));
-   return no(onTower||beside,'「登斯樓也」：遷客、騷人要在岳陽樓上或樓旁的陸地上。')}
+   if(t.some(w=>place(w,list,i)&&near(o,w,70*w.s,60*w.s)))return true;
+   return onLand(o.x,o.y+50*o.s,30)&&(!t.length||t.some(w=>Math.abs(o.x-w.x)<=130*w.s&&o.y>=w.y&&o.y-w.y<=54*w.s+100))}
  }
- return '';
+ return true;
 }
 function judge(list,i){
  const L=LEVELS[i];
  const res=list.map(o=>{
   if(!L.ok.includes(o.id)&&!L.need.some(([,a])=>a.includes(o.id)))return{type:'wrong'};
-  const why=place(o,list,i);return why?{type:'place',why}:{type:'ok'};
+  return{type:place(o,list,i)?'ok':'place'};
  });
  const done=L.need.map(([,a])=>list.some((o,k)=>res[k].type=='ok'&&a.includes(o.id)));
  const bad=res.filter(r=>r.type=='wrong').length,moved=res.filter(r=>r.type=='place').length;
- return{res,done,bad,moved,tips:[...new Set(res.filter(r=>r.why).map(r=>r.why))],win:done.every(Boolean)&&!bad&&!moved};
+ return{res,done,bad,moved,win:done.every(Boolean)&&!bad&&!moved};
 }
 // 圖案的前後層次固定：天象在最後面，再來是山、雲霧、水面、樓、其他、人物
 const RANK={sun:0,moon:0,crescent:0,star:0,rainbow:0,bolt:0,mountain:1,cloud:2,fog:2,rain:2,snow:2,wave:3,calm:3,gold:3,jade:3,
@@ -336,9 +325,8 @@ function paintResult(){
   +(r.win?`<p><b>🎉 ${L.end}</b></p>`+(last?'<p><b>📒 最後一步：按「合成作業圖」交作業。</b></p>':'')
   :`<p><b>課文景物完成 ${r.done.filter(Boolean).length}／${L.need.length}；放錯圖案 ${r.bad} 個，位置不對 ${r.moved} 個。</b></p>`
    +(miss.length?`<p>還沒完成：${miss.map(t=>`「${t}」`).join('')}</p>`:'')
-   +(r.tips.length?`<ul>${r.tips.map(t=>`<li>${t}</li>`).join('')}</ul>`:'')
    +(r.bad?'<p>紅色 ✗：不屬於這段，點一下就拿掉。</p>':'')
-   +(r.moved?'<p>橘色 ！：圖案對了、位置不對，把它拖到正確的地方。</p>':''));
+   +(r.moved?'<p>橘色 ！：位置不對，請再讀課文想一想。</p>':''));
  const btn=(bad?`<button data-r="fix">移除全部放錯的（${bad}）</button>`:'')+(r.win&&!last?'<button data-r="next">前往下一關 →</button>':'')+(last&&ready()?'<button data-r="hw">📒 合成作業圖</button>':'');
  if(btn)box.innerHTML+=`<div class="bar">${btn}</div>`;
 }
@@ -485,7 +473,7 @@ tray.onclick=e=>{const b=e.target.closest('.item');if(b){pick(b.dataset.id);msg.
 stage.onclick=e=>{
  const x=e.target.closest('.mark.bad'),w=e.target.closest('.mark.place');
  if(x)remove(+x.dataset.i);
- else if(w){pick(null);sel=+w.dataset.i;msg.textContent=pics[lv][sel].res.why;draw()}
+ else if(w){pick(null);sel=+w.dataset.i;msg.textContent='這個圖案位置不對，再讀讀課文。';draw()}
  else if(tool)add(tool,point(e));
 };
 stage.onpointerdown=e=>{
