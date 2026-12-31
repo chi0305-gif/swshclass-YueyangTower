@@ -229,10 +229,9 @@ function land([grass,sand,line]){
  ${P('M640 600Q672 512 735 468Q800 418 880 405Q945 396 1000 388V600Z',sand,line,3)}${P('M682 600Q712 525 765 492Q820 447 890 435Q950 426 1000 420V600Z',grass,'none')}
  ${tuft(60,540)+tuft(180,570)+tuft(760,540)+tuft(930,490)+tuft(850,570)}</g>`;
 }
-// 水波紋：越靠近下方越大，看得出是湖面
-const ripples=()=>[[356,30,70],[380,38,95],[410,48,115],[445,58,140],[485,70,165],[530,84,195],[578,96,220]].map(([y,w,gap],r)=>{
- let d='';for(let x=(r%2?gap/2:8);x<1000;x+=gap)d+=`M${x} ${y}q${w/4} ${-w/6} ${w/2} 0t${w/2} 0`;
- return `<path d="${d}" fill="none" stroke="#fff" stroke-width="${2+r*.5}" stroke-linecap="round" opacity=".5"/>`}).join('');
+// 幾道水波紋 [x, y, 寬]：越靠近下方越大，看得出是湖面
+const ripples=()=>[[120,375,44],[470,368,44],[760,385,48],[260,432,62],[610,425,62],[390,558,84]].map(([x,y,w])=>
+ `<path d="M${x} ${y}q${w/4} ${-w/6} ${w/2} 0t${w/2} 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/>`).join('');
 const backdrop=i=>{const L=LEVELS[i];return `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${L.sky[0]}"/><stop offset="1" stop-color="${L.sky[1]}"/></linearGradient>
  <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${L.lake[0]}"/><stop offset="1" stop-color="${L.lake[1]}"/></linearGradient></defs>
  <rect width="1000" height="600" fill="url(#sky)"/><rect y="335" width="1000" height="265" fill="url(#lake)"/>${ripples()}<path d="M0 335H1000" stroke="#fff" stroke-width="4" opacity=".85"/>${land(L.land)}`};
